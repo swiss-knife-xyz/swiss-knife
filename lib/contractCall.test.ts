@@ -219,7 +219,7 @@ test("unfinished form links preserve blanks and validate the selected function s
     assert.deepEqual(restored, payload);
     assert.ok("args" in restored);
     assert.deepEqual(calls.restoreSharedFunctionForm(abi, restored).args, args);
-    assert.throws(() => calls.restoreSharedFunctionForm(abi, { ...payload, args: [] }));
+    assert.deepEqual(calls.restoreSharedFunctionForm(abi, { ...payload, args: [] }).args, [null, null]);
     assert.throws(() => calls.restoreSharedFunctionForm(abi, { ...payload, args: [[], null] }));
   }
 });
@@ -232,4 +232,35 @@ test("raw transaction links preserve bytes/value without preselecting an ABI or 
   for (const hash of ["#call=3&data=0xzz&value=0", "#call=3&data=0xd0e30db0&value=-1", "#call=3&data=0xd0e30db0&value=0&value=1", "#call=3&data=0xd0e30db0&value=0&abi=implementation"]) {
     assert.throws(() => calls.parseContractCallFragment(hash));
   }
+});
+
+
+test("facet share links preserve query context separately from the call fragment", () => {
+  const review = { args: [null], value: "0", abiMode: "contract" as const, signature: "transfer(uint256)" };
+  for (const facet of [address, "all"]) {
+    const url = new URL(calls.createContractCallLink("https://explorer.eth.sh", 1, address, review, { facet }));
+    assert.equal(url.searchParams.get("facet"), facet);
+    assert.deepEqual(calls.parseContractCallFragment(url.hash), review);
+  }
+  assert.throws(() => calls.createContractCallLink("https://explorer.eth.sh", 1, address, review, { facet: "bad" }));
+});
+
+
+test("function-only and sparse nested drafts restore without requiring every argument", () => {
+  const iface = new Interface(["function configure((string name,uint256 amount,uint256[2] limits)[] settings,address recipient)"]);
+  const functions = JSON.parse(iface.formatJson());
+  const shared = { signature: "configure((string,uint256,uint256[2])[],address)", args: [], value: "0", abiMode: "contract" as const };
+  assert.deepEqual(calls.restoreSharedFunctionForm(functions, shared).args, [null, null]);
+  assert.deepEqual(calls.restoreSharedFunctionForm(functions, { ...shared, args: [[[null, "42", ["3"]]]] }).args, [[[null, "42", ["3", null]]], null]);
+  assert.deepEqual(calls.restoreSharedFunctionForm(functions, { ...shared, args: [[[]]] }).args, [[[null, null, null]], null]);
+  assert.throws(() => calls.restoreSharedFunctionForm(functions, { ...shared, args: ["wrong shape"] }));
+});
+
+test("unknown-input inferred functions can be shared by selector without assuming an ABI", () => {
+  const func = { type: "function", name: "selector: 0x12345678", selector: "0x12345678", inputInference: { source: "unknown", message: "Unknown" } };
+  const shared = { signature: calls.contractFunctionSignature(func), args: [], value: "0", abiMode: "contract" as const };
+  const link = calls.createContractCallLink("https://explorer.eth.sh", 1, address, shared);
+  assert.deepEqual(calls.restoreSharedFunctionForm([func], calls.parseContractCallFragment(new URL(link).hash) as calls.SharedFunctionForm), { signature: "0x12345678", args: [] });
+  assert.throws(() => calls.restoreSharedFunctionForm([func], { ...shared, args: ["1"] }));
+  assert.throws(() => calls.decodeContractCall([func], "0x12345678"));
 });

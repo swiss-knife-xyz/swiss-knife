@@ -94,13 +94,13 @@ export const TupleInput: React.FC<InputFieldProps> = ({
     if (!isEqual(tupleInputsState, prevTupleInputStateRef.current)) {
       if (immediateUpdates) {
         prevTupleInputStateRef.current = tupleInputsState;
-        onChange({ target: { value: Object.values(tupleInputsState) } } as any);
+        onChange({ target: { value: (input.components ?? []).map((_, index) => tupleInputsState[index] ?? null) } } as any);
         return;
       }
       const timeoutId = setTimeout(() => {
         onChange({
           target: {
-            value: Object.values(tupleInputsState),
+            value: (input.components ?? []).map((_, index) => tupleInputsState[index] ?? null),
           },
         } as any);
         prevTupleInputStateRef.current = tupleInputsState;
@@ -108,7 +108,7 @@ export const TupleInput: React.FC<InputFieldProps> = ({
 
       return () => clearTimeout(timeoutId);
     }
-  }, [tupleInputsState, onChange, immediateUpdates]);
+  }, [tupleInputsState, onChange, immediateUpdates, input.components]);
 
   // Handle disabled state updates with debouncing
   useEffect(() => {

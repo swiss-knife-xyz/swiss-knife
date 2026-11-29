@@ -1,6 +1,8 @@
 "use client";
 
 import { readVerifiedContractMetadata, readDecompiledContractAbi, cacheDecompiledContractAbi, clearDecompiledContractAbi, markContractAsProxy, type DecompiledContractAbi } from "@/lib/contractMetadataCache";
+import { DiamondFacetsPanel } from "@/components/DiamondFacetsPanel";
+import { discoverDiamond, loadDiamond, type Diamond } from "@/lib/diamond";
 import { maintainFunctionScrollAnchor } from "@/lib/scrollAnchor";
 
 import { useCustomChains } from "@/lib/customChains/store";
@@ -104,6 +106,7 @@ type AbiType = {
   name: string;
   // Provenance belongs to this ABI, not the outer proxy/address.
   isDecoded?: boolean;
+  inferredFunctionSelectors?: string[];
   isCustom?: boolean;
   customFunctionSelectors?: string[];
   addedFunctionSelectors?: string[];
@@ -186,6 +189,7 @@ const AbiSourceCodeContent = ({
   proxySourceCode,
   implementationSourceCode,
   implementationAddress,
+  sourceContractName,
   isDelegated = false,
   isLoadingSourceCode,
   renderAbiEditor,
@@ -207,6 +211,7 @@ const AbiSourceCodeContent = ({
   proxySourceCode: SourceCodeType;
   implementationSourceCode: SourceCodeType;
   implementationAddress: string | null;
+  sourceContractName?: string;
   isDelegated?: boolean;
   isLoadingSourceCode: boolean;
   renderAbiEditor: (mode: "contract" | "implementation", onOpen?: () => void, onSubmitted?: () => void) => React.ReactNode;
@@ -273,7 +278,7 @@ const AbiSourceCodeContent = ({
   // Reuse the interaction index. Only index a different source tab when it is open.
   const { locations: otherSourceLocations } = useFunctionLocations(
     isExpanded && contentTabIndex === 0 && currentSourceCode !== interactionSources ? currentSourceCode : undefined,
-    currentAbi?.name
+    sourceContractName ?? currentAbi?.name
   );
   const currentLocations = currentSourceCode === interactionSources ? interactionLocations : otherSourceLocations;
   const callableFunctions = useMemo(() => (currentAbi?.abi ?? []).flatMap(func => {
@@ -479,7 +484,7 @@ const AbiSourceCodeContent = ({
                   navigation={editorNavigation}
                   callableFunctions={callableFunctions}
                   onCallFunction={handleCallFunction}
-                  contractName={currentAbi?.name}
+                  contractName={sourceContractName ?? currentAbi?.name}
                   initialSidebarWidth={320}
                   isFullscreen={isFullscreen}
                 />
@@ -555,6 +560,7 @@ const ReadWriteSection = ({
   onPrefillScrollStart,
   mobileActive,
   abiMode,
+  facet,
   addedFunctionFocus,
   sourceFunctionFocus,
   sourceLocations,
@@ -576,6 +582,7 @@ const ReadWriteSection = ({
   onPrefillScrollStart?: () => void;
   mobileActive: boolean;
   abiMode: "contract" | "implementation";
+  facet?: string;
   addedFunctionFocus: { selector: string; revision: number } | null;
   sourceFunctionFocus: FunctionFocus | null;
 }) => {
@@ -979,7 +986,7 @@ const ReadWriteSection = ({
         {client &&
           functions?.map((func, index) => {
             const selector = contractAbiFunctionSelector(func) ?? "";
-            const inferred = Boolean(isAbiDecoded && !abi.customFunctionSelectors?.includes(selector));
+            const inferred = Boolean((isAbiDecoded || abi.inferredFunctionSelectors?.includes(selector)) && !abi.customFunctionSelectors?.includes(selector));
             const customAdded = abi.addedFunctionSelectors?.includes(selector);
             let sourceFocusRevision: number | undefined;
             try {
@@ -1015,6 +1022,7 @@ const ReadWriteSection = ({
                 readAllCollapsed={allCollapsed}
                 initialCall={initialCall}
                 abiMode={abiMode}
+                facet={facet}
                 sourceFocusRevision={sourceFocusRevision}
                 sourceLocation={sourceLocation}
                 onGoToSource={onGoToSource}
@@ -1097,23 +1105,67 @@ const LoadedContractPage = ({
   const [implementationAbi, setImplementationAbi] = useState<AbiType | null>(
     null
   );
+  const [diamond, setDiamond] = useState<Diamond | null>(null);
+  const [selectedFacet, setSelectedFacet] = useState("");
+  const activeFacet = diamond?.facets.find(facet => facet.address.toLowerCase() === selectedFacet);
+  const selectFacet = useCallback((value: string) => {
+    setSelectedFacet(value);
+    const url = new URL(window.location.href);
+    url.searchParams.set("facet", value || "all");
+    if (new URLSearchParams(url.hash.slice(1)).has("call")) url.hash = "";
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
+  useEffect(() => {
+    if (!diamond || contractTab?.active === false) return;
+    const restoreFacet = () => {
+      const url = new URL(window.location.href);
+      const value = url.searchParams.get("facet");
+      // The shared-call decoder selects the visible context for legacy links.
+      if (!value && new URLSearchParams(url.hash.slice(1)).has("call")) return;
+      const facet = diamond.facets.find(item => item.address.toLowerCase() === value?.toLowerCase());
+      setSelectedFacet(value === "all" ? "" : facet?.address.toLowerCase() ?? diamond.facets[0].address.toLowerCase());
+    };
+    // Workspace tabs update the address bar in their parent effect.
+    let disposed = false;
+    queueMicrotask(() => { if (!disposed) restoreFacet(); });
+    window.addEventListener("popstate", restoreFacet);
+    return () => { disposed = true; window.removeEventListener("popstate", restoreFacet); };
+  }, [diamond, contractTab?.active]);
   const [isDelegated, setIsDelegated] = useState(false);
   const [proxyAbi, setProxyAbi] = useState<AbiType | null>(null);
   const [prefill, setPrefill] = useState<{ call: PrefilledCall | null; revision: number; onScrollStart?: () => void }>({ call: null, revision: 0 });
+  const diamondAbi = diamond ? loadedAbi : null;
   const handlePrefill = useCallback((call: PrefilledCall | null, onScrollStart?: () => void) => {
     if (call && proxyAbi && implementationAbi) {
       const implementation = call.abiMode === "implementation";
       setAbi(implementation ? implementationAbi : proxyAbi);
       setIsInteractingAsProxy(implementation);
     }
+    if (call && diamond) {
+      const entry = diamondAbi?.abi.find(item => {
+        try { return item.type === "function" && contractFunctionSignature(item) === call.signature; }
+        catch { return false; }
+      });
+      const selector = entry && contractAbiFunctionSelector(entry);
+      // Retain the shared facet if it owns this function; reveal a mismatched
+      // imported call in its actual facet. Legacy links still open All facets.
+      const requested = new URLSearchParams(window.location.search).get("facet");
+      const requestedFacet = diamond.facets.find(item => item.address.toLowerCase() === requested?.toLowerCase());
+      setSelectedFacet(requested === "all" || !requested ? ""
+        : requestedFacet?.selectors.includes(selector ?? "") ? requestedFacet.address.toLowerCase()
+        : diamond.facets.find(item => item.selectors.includes(selector ?? ""))?.address.toLowerCase() ?? "");
+    }
     setPrefill(previous => ({ call, revision: previous.revision + 1, onScrollStart }));
-  }, [proxyAbi, implementationAbi]);
+  }, [proxyAbi, implementationAbi, diamond, diamondAbi]);
 
   const [addedFunctionFocus, setAddedFunctionFocus] = useState<{
     selector: string; revision: number; mode: "contract" | "implementation"; type: "read" | "write";
   } | null>(null);
   const addedFocusRevision = useRef(0);
-  const orderedFunctions = useMemo(() => (abi?.abi ?? []).filter(item => item.type === "function").sort(compareContractFunctions), [abi]);
+  const orderedFunctions = useMemo(() => {
+    const selectors = activeFacet ? new Set(activeFacet.selectors) : null;
+    return (abi?.abi ?? []).filter(item => item.type === "function" && (!selectors || selectors.has(contractAbiFunctionSelector(item) ?? ""))).sort(compareContractFunctions);
+  }, [abi, activeFacet]);
   const readFunctions = useMemo(() => orderedFunctions.filter(item => item.stateMutability === "view" || item.stateMutability === "pure"), [orderedFunctions]);
   const writeFunctions = useMemo(() => orderedFunctions.filter(item => item.stateMutability !== "view" && item.stateMutability !== "pure"), [orderedFunctions]);
 
@@ -1150,6 +1202,7 @@ const LoadedContractPage = ({
   const onNoCode = contractTab?.onNoCode;
   const fetchSetAbi = useCallback(async (isCurrent: () => boolean) => {
     let resolvingDelegation = false;
+    let resolvingDiamond = false;
     let proxyCheck: ReturnType<typeof getImplementationFromBytecodeIfProxy> | undefined;
     let finished = false;
     let cachedAbi: DecompiledContractAbi | undefined;
@@ -1221,9 +1274,45 @@ const LoadedContractPage = ({
       // Source/ABI availability says nothing about whether a proxy lookup
       // succeeded. In particular, legacy cached Sourcify records can have an
       // empty Implementation for a real proxy. Always resolve identity live.
+      const [facets, diamondMetadata] = await Promise.all([
+        discoverDiamond(rpcClient, address as Address),
+        fetchContractAbiRaw({ address, chainId }).then(value => ({ value }), error => ({ error })),
+      ]);
+      if (!isCurrent()) return;
+      if (facets) {
+        resolvingDiamond = true;
+        finished = true;
+        setAbi(null);
+        setIsFetchingAbi(true);
+        await markContractAsProxy(chainId, address);
+        if (!isCurrent()) return;
+        const result = await loadDiamond(facets, async facetAddress => {
+          if (!isCurrent()) throw new Error("Contract changed");
+          try {
+            const verified = facetAddress.toLowerCase() === address.toLowerCase() && "value" in diamondMetadata
+              ? diamondMetadata.value : await fetchContractAbiRaw({ address: facetAddress, chainId });
+            return { abi: verified.abi as JsonFragment[], name: verified.name };
+          } catch {
+            if (!isCurrent()) throw new Error("Contract changed");
+            const facetCode = await rpcClient.getCode({ address: facetAddress });
+            if (!facetCode || facetCode === "0x") throw new Error("Facet code unavailable");
+            return {
+              abi: await processContractBytecode({ contractCode: facetCode, evmole: await import("evmole") }) as JsonFragment[],
+              name: slicedText(facetAddress), inferred: true,
+            };
+          }
+        });
+        if (!isCurrent()) return;
+        setDiamond(result);
+        // Open one facet first: mounting every facet would auto-read all of its
+        // parameterless functions, including potentially very large loupe results.
+        setSelectedFacet(result.facets[0].address.toLowerCase());
+        setAbi({ abi: result.abi, name: "value" in diamondMetadata ? diamondMetadata.value.name : "Diamond", inferredFunctionSelectors: result.inferredSelectors });
+        return;
+      }
       proxyCheck = getImplementationFromBytecodeIfProxy({ client: rpcClient, address });
       const [verified, resolvedProxy] = await Promise.allSettled([
-        fetchContractAbiRaw({ address, chainId }), proxyCheck,
+        "value" in diamondMetadata ? Promise.resolve(diamondMetadata.value) : Promise.reject(diamondMetadata.error), proxyCheck,
       ]);
       if (!isCurrent()) return;
       if (verified.status === "rejected") throw verified.reason;
@@ -1272,7 +1361,7 @@ const LoadedContractPage = ({
       }
     } catch (e) {
       console.log("Error fetching verified ABI:", e);
-      if (resolvingDelegation) {
+      if (resolvingDelegation || resolvingDiamond) {
         setUnableToFetchAbi(true);
         return;
       }
@@ -1417,6 +1506,7 @@ const LoadedContractPage = ({
 
   // Fetch source code when address, chainId, or implementationAddress changes
   useEffect(() => {
+    let active = true;
     const fetchSourceCodes = async () => {
       setIsLoadingSourceCode(true);
       setSourceCode(undefined);
@@ -1425,24 +1515,27 @@ const LoadedContractPage = ({
 
       try {
         // Fetch main contract source code
-        const mainSource = await getSourceCode(chainId, address);
+        const mainSource = await getSourceCode(chainId, activeFacet?.address ?? address);
+        if (!active) return;
         setSourceCode(mainSource);
         setProxySourceCode(mainSource);
 
         // If there's an implementation address, fetch its source code too
         if (implementationAddress) {
           const implSource = await getSourceCode(chainId, implementationAddress);
+          if (!active) return;
           setImplementationSourceCode(implSource);
         }
       } catch (error) {
         console.error("Error fetching source code:", error);
       } finally {
-        setIsLoadingSourceCode(false);
+        if (active) setIsLoadingSourceCode(false);
       }
     };
 
     fetchSourceCodes();
-  }, [address, chainId, implementationAddress]);
+    return () => { active = false; };
+  }, [address, chainId, implementationAddress, activeFacet?.address]);
 
   useEffect(() => {
     if (abi?.name) document.title = `${abi.name} - ${address} | ETH.sh`;
@@ -1451,7 +1544,7 @@ const LoadedContractPage = ({
   const selectedSources = implementationAddress
     ? (selectedAbiMode === "implementation" ? implementationSourceCode : proxySourceCode)
     : sourceCode;
-  const { locations: sourceLocations, isIndexing: isIndexingSources } = useFunctionLocations(selectedSources, abi?.name);
+  const { locations: sourceLocations, isIndexing: isIndexingSources } = useFunctionLocations(selectedSources, activeFacet?.name ?? abi?.name);
   const [sourceNavigation, setSourceNavigation] = useState<SourceNavigation | null>(null);
   const sourceNavigationRevision = useRef(0);
   const onGoToSource = useCallback((location: FunctionLocation) => {
@@ -1666,6 +1759,7 @@ const LoadedContractPage = ({
               prefillRevision={prefill.revision}
               onPrefillScrollStart={prefill.onScrollStart}
               abiMode={isInteractingAsProxy ? "implementation" : "contract"}
+              facet={diamond ? selectedFacet || "all" : undefined}
               type="read"
               addedFunctionFocus={addedFunctionFocus?.mode === selectedAbiMode && addedFunctionFocus.type === "read" ? addedFunctionFocus : null}
               mobileActive={mobileFunctionType === "read"}
@@ -1686,6 +1780,7 @@ const LoadedContractPage = ({
               prefillRevision={prefill.revision}
               onPrefillScrollStart={prefill.onScrollStart}
               abiMode={isInteractingAsProxy ? "implementation" : "contract"}
+              facet={diamond ? selectedFacet || "all" : undefined}
               type="write"
               addedFunctionFocus={addedFunctionFocus?.mode === selectedAbiMode && addedFunctionFocus.type === "write" ? addedFunctionFocus : null}
               mobileActive={mobileFunctionType === "write"}
@@ -1982,9 +2077,14 @@ const LoadedContractPage = ({
         </Box>
         {/* Keep source/ABI disclosure in the same slot before loading or loaded functions. */}
         <Box w="full" maxW="70rem" mx="auto">
+          {diamond && <DiamondFacetsPanel
+            diamond={diamond} chainId={chainId} selectedFacet={selectedFacet}
+            onSelect={value => { selectFacet(value); setPrefill(previous => ({ call: null, revision: previous.revision + 1 })); }}
+          />}
           {/* ABI & Source Code Content - above alerts */}
           <AbiSourceCodeContent
-            address={address}
+            address={activeFacet?.address ?? address}
+            sourceContractName={activeFacet?.name}
             chainId={chainId}
             abi={abi}
             proxyAbi={customAbis.contract ?? proxyAbi}

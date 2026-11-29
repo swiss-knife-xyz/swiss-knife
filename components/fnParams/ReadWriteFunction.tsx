@@ -104,6 +104,7 @@ interface ReadWriteFunctionProps {
   // Parent keys this form by prefill revision so child-local widget state resets.
   initialCall?: { args: unknown[]; value: string };
   abiMode?: "contract" | "implementation";
+  facet?: string;
   sourceLocation?: FunctionLocation;
   onGoToSource?: (location: FunctionLocation) => void;
   sourceUnavailableReason?: string;
@@ -223,6 +224,7 @@ const ReadWriteFunctionComponent = ({
   readAllCollapsed,
   initialCall,
   abiMode = "contract",
+  facet,
   sourceLocation,
   onGoToSource,
   sourceUnavailableReason,
@@ -917,12 +919,12 @@ const ReadWriteFunctionComponent = ({
 
   const shareFunctionCall = () => {
     try {
-      if (inputsUnknown) throw new Error("Input types are unavailable for this function.");
       let payload: { data: string } | { args: unknown[] };
       const isFilled = (value: unknown): boolean =>
         value !== undefined && value !== null && value !== "" &&
         (!Array.isArray(value) || value.every(isFilled));
       try {
+        if (inputsUnknown) throw new Error("Function only");
         if (!(inputs ?? []).every((_, i) => isFilled(inputsState[i])))
           throw new Error("Unfinished parameters");
         payload = { data: encodeFunctionData({
@@ -931,13 +933,14 @@ const ReadWriteFunctionComponent = ({
           args: prepareArgs(),
         }) };
       } catch {
-        payload = { args: (inputs ?? []).map((_, i) => inputsState[i] ?? null) };
+        payload = { args: inputsUnknown ? [] : (inputs ?? []).map((_, i) => inputsState[i] ?? null) };
       }
       const link = createContractCallLink(
         new URL(getPath(subdomains.CONTRACT.base), window.location.origin).href,
         chainId,
         address,
-        { ...payload, value: payableETH, abiMode, signature: contractFunctionSignature(_func) }
+        { ...payload, value: payableETH, abiMode, signature: contractFunctionSignature(_func) },
+        { facet }
       );
       setShare({ link, error: "" });
     } catch (error) {

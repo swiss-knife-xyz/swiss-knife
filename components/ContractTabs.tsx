@@ -69,6 +69,7 @@ type StartTab = {
 };
 type Tab = AddressTab | StartTab;
 type TabContext = {
+  active: boolean;
   chainId: number;
   initial: boolean;
   isResolvingAddress?: boolean;
@@ -227,13 +228,14 @@ const TabPanel = memo(function TabPanel({
   );
   const context = useMemo(
     () => ({
+      active,
       chainId: tab.chainId,
       initial: Boolean(tab.initial),
       openAddress,
       setName,
       onCacheReady,
     }),
-    [tab.chainId, tab.initial, openAddress, setName, onCacheReady]
+    [active, tab.chainId, tab.initial, openAddress, setName, onCacheReady]
   );
   return (
     <Box
@@ -786,8 +788,9 @@ export function ContractTabs({
           </Heading>
           {activeTab && activeTab.kind !== "new" && (
             <Link href={`${getPath("storage")}?chainId=${activeTab.chainId}&address=${activeTab.address}`}
-              isExternal rel="noopener noreferrer" fontSize="sm" color="text.secondary" ml="auto" flexShrink={0}>
-              Storage Explorer <Icon as={FiExternalLink} boxSize={3.5} aria-hidden="true" />
+              isExternal rel="noopener noreferrer" display="inline-flex" alignItems="center" gap={1.5}
+              fontSize="sm" color="text.secondary" ml="auto" flexShrink={0}>
+              Storage Explorer<Icon as={FiExternalLink} boxSize={3.5} aria-hidden="true" />
             </Link>
           )}
           <Link

@@ -73,6 +73,11 @@ vi.mock("@monaco-editor/react", () => ({
 }));
 vi.mock("@/lib/publicClient", () => ({ getPublicClient: () => client }));
 vi.mock("@/lib/decoder", () => ({ fetchFunctionInterface: vi.fn() }));
+// This suite counts function execution reads, independently of proxy discovery.
+vi.mock("@/lib/diamond", async importOriginal => ({
+  ...await importOriginal<typeof import("@/lib/diamond")>(),
+  discoverDiamond: vi.fn(async () => null),
+}));
 vi.mock("@shazow/whatsabi", () => ({ whatsabi: {} }));
 vi.mock("evmole", () => ({}));
 vi.mock("@/utils", () => ({
@@ -446,9 +451,10 @@ it("decodes an inferred ABI and prefills only the function with the matching on-
   expect(client.simulateContract).not.toHaveBeenCalled();
 });
 
-it.each([[null, null], [address, null]])("restores an unfinished function form %j without executing it", async (first, second) => {
+it.each([{ args: [] }, { args: [address] }, { args: [null, null] }, { args: [address, null] }])("restores an unfinished function form $args without executing it", async ({ args }) => {
+  const first = args[0];
   const url = createContractCallLink(window.location.origin + "/explorer/", 1, address, {
-    args: [first, second], value: "0", abiMode: "contract", signature: "transfer(address,uint256)",
+    args, value: "0", abiMode: "contract", signature: "transfer(address,uint256)",
   });
   window.history.replaceState(null, "", url);
   render(page());
@@ -675,5 +681,19 @@ it("calls from the displayed proxy source tab, switches ABI mode, and exits full
   expect(target.querySelector('[data-source-highlighted="true"]')).toBeTruthy();
   expect(target.querySelector('[aria-label="Collapse transfer"]')).toBeTruthy();
   expect(document.body.style.overflow).toBe("");
+  expect(wallet.sendTransaction).not.toHaveBeenCalled();
+});
+
+
+it("opens and highlights a function-only inferred selector without executing unknown inputs", async () => {
+  const func = { type: "function", name: "selector: 0x12345678", selector: "0x12345678", stateMutability: "view", inputs: [], outputs: [], inputInference: { source: "unknown", message: "Unknown" } };
+  fetchAbi.mockResolvedValue({ abi: [func], name: "Contract" });
+  window.history.replaceState(null, "", createContractCallLink(window.location.origin + "/explorer", 1, address, {
+    args: [], value: "0", abiMode: "contract", signature: "0x12345678",
+  }));
+  render(page());
+  await waitFor(() => expect(document.querySelector('[data-prefilled="true"]')).toBeTruthy());
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(client.readContract).not.toHaveBeenCalled();
   expect(wallet.sendTransaction).not.toHaveBeenCalled();
 });

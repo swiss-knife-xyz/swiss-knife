@@ -1152,3 +1152,41 @@
 - Call-row affordance: a decorative `>` fades and slides into the right edge on
   hover or keyboard focus. Keep it pinned while long rows scroll horizontally;
   the whole row remains the selection target. Reduced motion shows it instantly.
+
+## Diamond proxy facets
+
+- Existing explorer, compact and precise. Reuse the shared body/mono fonts,
+  semantic palette, 4px spacing and the shared DarkSelect control.
+- One compact blue-tinted toolbar above source and functions: Facet label with count,
+  searchable picker, abbreviated source address/copy and function count.
+  The menu contains all facets and an All facets option; function counts sit
+  at the right of each option. Disambiguate duplicate names with addresses.
+- Start with the first facet to avoid automatically reading every facet.
+  Selection controls both source and functions; calls target the diamond.
+- Omit the summary card, duplicate facet list, verification labels for ordinary
+  verified facets and instructional paragraphs. Inferred ABI uses a brief label
+  with a tooltip; unavailable selectors live in a disclosure.
+- Native select keyboard behavior comes from DarkSelect; controls wrap on
+  narrow screens. Retain source navigation, compiler links and combined ABI export.
+- Changelog (2026-11-29): replaced the initial facet panel with one searchable
+  navigation row using the explorer's existing controls.
+- Local audit: browser-verified LI.FI facet search, selecting OwnershipFacet and
+  its four functions, abbreviated address access and the compact toolbar. Removed
+  duplicate navigation and instructional copy; typecheck and 34 explorer provenance
+  tests pass.
+- Facet selection persists in `?facet=<address>`; All facets uses `?facet=all`.
+  Shared function links carry the same query parameter and retain the selected
+  facet while restoring function inputs. Changing facets clears a previous call
+  fragment. Workspace tabs restore their own facet URLs independently.
+- Local URL audit: verified selecting a facet updates the address bar, and a
+  shared OwnershipFacet owner() link retains both filter and function after reload.
+- Function links accept fully blank and partially completed forms, including
+  nested tuples and arrays. Missing leaves stay blank and retain their ABI
+  positions. Function-only inferred-selector links navigate without requiring
+  guessed input types. Restored functions expand, scroll and highlight using
+  the same path as complete call links; restoration does not execute the call.
+- Sharing audit: browser-verified blank diamondCut and a tuple-array draft with
+  only its second field entered, including facet preservation and reload.
+
+- Facet toolbar uses the existing blue accent at 12% opacity, with compact
+  padding and the shared lg radius to distinguish it from the function forms.

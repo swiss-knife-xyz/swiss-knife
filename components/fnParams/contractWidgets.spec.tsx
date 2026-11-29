@@ -1471,3 +1471,18 @@ it("does not scroll for automatic page-load reads", async () => {
   });
   expect(scrollIntoView).not.toHaveBeenCalled();
 });
+
+
+it("shares partially filled real tuples without shifting later values into earlier fields", async () => {
+  const func: JsonFragment = { type: "function", name: "configure", stateMutability: "nonpayable", inputs: [{ type: "tuple", name: "settings", components: [{ type: "string", name: "first" }, { type: "string", name: "second" }] }] };
+  show(func, "write");
+  fireEvent.change(screen.getAllByRole("textbox")[1], { target: { value: "keep second" } });
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 150)); });
+  fireEvent.click(screen.getByRole("button", { name: "Share configure function call" }));
+  const link = screen.getByRole("textbox", { name: "Function call link" }) as HTMLInputElement;
+  const params = new URLSearchParams(new URL(link.value).hash.slice(1));
+  const args = JSON.parse(params.get("args")!);
+  expect(args[0]).toHaveLength(2);
+  expect(args[0][0] ?? "").toBe("");
+  expect(args[0][1]).toBe("keep second");
+});

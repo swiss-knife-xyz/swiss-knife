@@ -23,7 +23,7 @@ const { readVerifiedCache, readCache, writeCache, clearCache, markProxy, fetchAb
   sourceCode: vi.fn(async () => undefined),
   detectProxy: vi.fn(),
   processCode: vi.fn(),
-  client: { getCode: vi.fn() },
+  client: { getCode: vi.fn(), readContract: vi.fn() },
 }));
 vi.mock("@/lib/contractMetadataCache", () => ({
   readVerifiedContractMetadata: readVerifiedCache,
@@ -46,8 +46,8 @@ vi.mock("@/components/ConnectButton", () => ({ ConnectButton: () => null }));
 // Assert the production page's selected ABI provenance at the form boundary;
 // contractForm.spec separately exercises actual warning and encoding behavior.
 vi.mock("@/components/fnParams/ReadWriteFunction", () => ({
-  ReadWriteFunction: ({ func, isAbiDecoded, isCustomAdded, address, chainId }: any) => (
-    <div data-testid="function-provenance" data-inferred={String(isAbiDecoded)} data-custom-added={String(Boolean(isCustomAdded))} data-address={address} data-chain={chainId}>
+  ReadWriteFunction: ({ func, isAbiDecoded, isCustomAdded, address, chainId, facet }: any) => (
+    <div data-testid="function-provenance" data-inferred={String(isAbiDecoded)} data-custom-added={String(Boolean(isCustomAdded))} data-address={address} data-chain={chainId} data-facet={facet}>
       {typeof func.name === "string"
         ? func.name
         : func.name.map((x: any) => x.text).join("")}
@@ -84,12 +84,12 @@ vi.mock("@/utils", () => ({
   startHexWith0x: (s: string) => s,
 }));
 vi.mock("@/components/DarkSelect", () => ({
-  DarkSelect: ({ selectedOption, setSelectedOption, options }: any) => (
+  DarkSelect: ({ selectedOption, setSelectedOption, options, ariaLabel }: any) => (
     <select
       aria-label={
-        options.some((o: any) => o.value === "proxy")
+        ariaLabel ?? (options.some((o: any) => o.value === "proxy")
           ? "Interact as"
-          : "Network"
+          : "Network")
       }
       value={selectedOption?.value ?? ""}
       onChange={(e) =>
@@ -145,6 +145,7 @@ beforeEach(() => {
   detectProxy.mockResolvedValue(null);
   processCode.mockResolvedValue(abi);
   client.getCode.mockResolvedValue("0x6000");
+  client.readContract.mockReset().mockRejectedValue(new Error("Not a diamond"));
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addListener() {},
@@ -611,4 +612,89 @@ it("shows the existing function skeleton after a cache miss while RPC is pending
   await act(async () => finishCache(undefined));
   expect(await screen.findByRole("status", { name: "Loading contract functions" })).toBeTruthy();
   expect(screen.getByRole("textbox", { name: "Contract Address" })).toBeTruthy();
+});
+
+
+it("loads routed facets, filters functions, fetches facet sources and keeps calls on the diamond", async () => {
+  const iface = new Interface(["function first() view returns (uint256)", "function second(uint256)", "function removed()"]);
+  const fragments = JSON.parse(iface.formatJson());
+  const third = "0x0000000000000000000000000000000000000003";
+  client.readContract.mockResolvedValue([
+    { facetAddress: implementationAddress, functionSelectors: [iface.getFunction("first")!.selector] },
+    { facetAddress: third, functionSelectors: [iface.getFunction("second")!.selector] },
+  ]);
+  fetchAbi.mockImplementation(async ({ address: target }) => ({ abi: fragments, name: target === address ? "Diamond" : target === implementationAddress ? "FirstFacet" : "SecondFacet" }));
+  render(page());
+  await screen.findByLabelText("Diamond facet");
+  expect(screen.getAllByTestId("function-provenance").map(item => item.textContent)).toEqual(["first"]);
+  fireEvent.change(screen.getByLabelText("Diamond facet"), { target: { value: "" } });
+  expect(screen.queryByText("removed")).toBeNull();
+  expect(screen.getAllByTestId("function-provenance").map(item => item.textContent)).toEqual(["first", "second"]);
+  for (const form of screen.getAllByTestId("function-provenance")) expect(form.getAttribute("data-address")).toBe(address);
+  expect(markProxy).toHaveBeenCalledWith(1, address);
+  expect(writeCache).not.toHaveBeenCalled();
+  expect(detectProxy).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("Diamond facet"), { target: { value: third } });
+  expect(screen.getAllByTestId("function-provenance").map(item => item.textContent)).toEqual(["second"]);
+  await waitFor(() => expect(sourceCode).toHaveBeenCalledWith(1, third));
+  expect(screen.getByRole("button", { name: "Open facet SecondFacet" })).toBeTruthy();
+  expect(new URLSearchParams(window.location.search).get("facet")).toBe(third);
+  expect(screen.getByTestId("function-provenance").getAttribute("data-facet")).toBe(third);
+  fireEvent.click(screen.getByRole("button", { name: "ABI & Source Code" }));
+  expect(screen.getByRole("link", { name: "Open in Compiler to edit or deploy" }).getAttribute("href")).toContain(`address=${third}`);
+  fireEvent.change(screen.getByLabelText("Diamond facet"), { target: { value: "" } });
+  expect(screen.getAllByTestId("function-provenance")).toHaveLength(2);
+});
+
+it("keeps inferred facet provenance separate and reports unavailable selectors", async () => {
+  const iface = new Interface(["function first() view returns (uint256)", "function second() view returns (uint256)"]);
+  const fragments = JSON.parse(iface.formatJson());
+  client.readContract.mockResolvedValue([
+    { facetAddress: address, functionSelectors: [iface.getFunction("first")!.selector] },
+    { facetAddress: implementationAddress, functionSelectors: [iface.getFunction("second")!.selector, "0x11223344"] },
+  ]);
+  fetchAbi.mockImplementation(async ({ address: target }) => {
+    if (target !== address) throw new Error("Unverified facet");
+    return { abi: fragments, name: "Diamond" };
+  });
+  processCode.mockResolvedValue(fragments);
+  render(page());
+  await screen.findByLabelText("Diamond facet");
+  fireEvent.change(screen.getByLabelText("Diamond facet"), { target: { value: "" } });
+  expect(screen.getByText("first").getAttribute("data-inferred")).toBe("false");
+  expect(screen.getByText("second").getAttribute("data-inferred")).toBe("true");
+  expect(screen.getByText("0x11223344")).toBeTruthy();
+  expect(screen.getByText("1 function without ABI")).toBeTruthy();
+});
+
+
+it.each([implementationAddress, "all"])("restores the facet filter from ?facet=%s", async facet => {
+  const iface = new Interface(["function first() view returns (uint256)", "function second() view returns (uint256)"]);
+  client.readContract.mockResolvedValue([
+    { facetAddress: address, functionSelectors: [iface.getFunction("first")!.selector] },
+    { facetAddress: implementationAddress, functionSelectors: [iface.getFunction("second")!.selector] },
+  ]);
+  fetchAbi.mockResolvedValue({ abi: JSON.parse(iface.formatJson()), name: "Facet" });
+  window.history.replaceState(null, "", `/explorer/1/${address}?facet=${facet}`);
+  render(page());
+  await waitFor(() => expect((screen.getByLabelText("Diamond facet") as HTMLSelectElement).value).toBe(facet === "all" ? "" : facet));
+  expect(screen.getAllByTestId("function-provenance").map(item => item.textContent)).toEqual(facet === "all" ? ["first", "second"] : ["second"]);
+});
+
+it("restores a shared function inside its selected facet", async () => {
+  const iface = new Interface(["function first() view returns (uint256)", "function second(uint256) view returns (uint256)"]);
+  client.readContract.mockResolvedValue([
+    { facetAddress: address, functionSelectors: [iface.getFunction("first")!.selector] },
+    { facetAddress: implementationAddress, functionSelectors: [iface.getFunction("second")!.selector] },
+  ]);
+  fetchAbi.mockResolvedValue({ abi: JSON.parse(iface.formatJson()), name: "Facet" });
+  const url = new URL(createContractCallLink("https://explorer.eth.sh", 1, address, {
+    data: iface.encodeFunctionData("second", [42]), value: "0", abiMode: "contract", signature: "second(uint256)",
+  }, { facet: implementationAddress }));
+  window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  render(page());
+  await waitFor(() => expect(document.querySelector('[data-prefilled="true"]')).toBeTruthy());
+  expect((screen.getByLabelText("Diamond facet") as HTMLSelectElement).value).toBe(implementationAddress);
+  expect(screen.getAllByTestId("function-provenance").map(item => item.textContent)).toEqual(["second"]);
+  expect(screen.getByTestId("function-provenance").getAttribute("data-facet")).toBe(implementationAddress);
 });

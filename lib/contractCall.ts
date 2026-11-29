@@ -65,7 +65,8 @@ export function createContractCallLink(
   baseUrl: string,
   chainId: number,
   address: string,
-  review: CallReview | SharedFunctionForm | RawContractCall
+  review: CallReview | SharedFunctionForm | RawContractCall,
+  options?: { facet?: string }
 ): string {
   if (
     !Number.isSafeInteger(chainId) ||
@@ -76,6 +77,11 @@ export function createContractCallLink(
   const url = new URL(baseUrl);
   url.pathname = `${url.pathname.replace(/\/$/, "")}/${chainId}/${address}`;
   url.search = "";
+  if (options?.facet !== undefined) {
+    if (options.facet !== "all" && !/^0x[a-fA-F0-9]{40}$/.test(options.facet))
+      throw new Error("Invalid diamond facet.");
+    url.searchParams.set("facet", options.facet.toLowerCase());
+  }
   url.hash = new URLSearchParams(!("abiMode" in review) ? {
     call: "3", data: review.data, value: review.value,
   } : {
@@ -105,21 +111,48 @@ export function restoreSharedFunctionForm(
     try { return func.type === "function" && contractFunctionSignature(func) === shared.signature; }
     catch { return false; }
   });
-  if (matches.length !== 1 || shared.args.length !== (matches[0].inputs?.length ?? 0) ||
-    !shared.args.every((value, i) => matchesFormShape(value, matches[0].inputs![i])))
+  if (matches.length !== 1)
     throw new Error("Shared function parameters do not match the loaded ABI.");
-  return { signature: shared.signature, args: shared.args };
+  const func = matches[0];
+  if ((func as JsonFragment & InferredFunctionInfo).inputInference?.source === "unknown") {
+    if (shared.args.length) throw new Error("Input types are unavailable for this function.");
+    return { signature: shared.signature, args: [] };
+  }
+  const inputs = func.inputs ?? [];
+  if (shared.args.length > inputs.length)
+    throw new Error("Shared function parameters do not match the loaded ABI.");
+  const budget = { remaining: 16384 };
+  return {
+    signature: shared.signature,
+    args: inputs.map((input, i) => normalizeSharedFormValue(shared.args[i], input, budget)),
+  };
 }
 
-function matchesFormShape(value: unknown, input: JsonFragmentType): boolean {
-  if (value === null || value === "") return true;
-  const array = input.type?.match(/^(.*)\[\d*\]$/);
-  if (array)
-    return Array.isArray(value) && value.every(item => matchesFormShape(item, { ...input, type: array[1] }));
-  if (input.type === "tuple")
-    return Array.isArray(value) && value.length === input.components?.length &&
-      value.every((item, i) => matchesFormShape(item, input.components![i]));
-  return !Array.isArray(value);
+// A shared draft is not encoded calldata. Missing leaves stay blank, including
+// partially mounted tuples and fixed arrays; supplied values retain ABI order.
+function normalizeSharedFormValue(value: unknown, input: JsonFragmentType, budget: { remaining: number }): unknown {
+  if (value === undefined || value === null) return null;
+  if (value === "") return "";
+  const array = input.type?.match(/^(.*)\[(\d*)\]$/);
+  if (array) {
+    if (!Array.isArray(value)) throw new Error("Shared function parameters do not match the loaded ABI.");
+    const length = array[2] ? Number(array[2]) : value.length;
+    // Do not allocate an enormous fixed array just to navigate to a function.
+    budget.remaining -= length;
+    if (value.length > length || budget.remaining < 0) throw new Error("Shared array is too large or does not match the loaded ABI.");
+    return Array.from({ length }, (_, i) => normalizeSharedFormValue(value[i], { ...input, type: array[1] }, budget));
+  }
+  if (input.type === "tuple") {
+    const components = input.components ?? [];
+    if (!Array.isArray(value) || value.length > components.length)
+      throw new Error("Shared function parameters do not match the loaded ABI.");
+    budget.remaining -= components.length;
+    if (budget.remaining < 0) throw new Error("Shared form is too large.");
+    return components.map((component, i) => normalizeSharedFormValue(value[i], component, budget));
+  }
+  if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean")
+    throw new Error("Shared function parameters do not match the loaded ABI.");
+  return value;
 }
 
 export const MAX_CALLDATA_BYTES = 16384;
@@ -151,6 +184,9 @@ function callDefinition(func: JsonFragment) {
 }
 
 export function contractFunctionSignature(func: JsonFragment): string {
+  const inferred = func as JsonFragment & InferredFunctionInfo;
+  if (inferred.inputInference?.source === "unknown" && /^0x[0-9a-fA-F]{8}$/.test(inferred.selector ?? ""))
+    return inferred.selector!.toLowerCase();
   return callDefinition(func).signature;
 }
 

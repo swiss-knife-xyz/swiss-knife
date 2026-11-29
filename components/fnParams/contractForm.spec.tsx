@@ -83,7 +83,8 @@ function form(
   type: "read" | "write" = "read",
   inferred = false,
   collapsed = false,
-  abiMode: "contract" | "implementation" = "contract"
+  abiMode: "contract" | "implementation" = "contract",
+  facet?: string
 ) {
   return (
     <ChakraProvider>
@@ -97,6 +98,7 @@ function form(
         isAbiDecoded={inferred}
         readAllCollapsed={collapsed}
         abiMode={abiMode}
+        facet={facet}
       />
     </ChakraProvider>
   );
@@ -298,4 +300,26 @@ it("selects read or encode from a split control without executing on selection",
   fireEvent.click(screen.getByRole("button", {name:"Read"}));
   await waitFor(() => expect(client.readContract).toHaveBeenCalledOnce());
   expect(wallet.sendTransaction).not.toHaveBeenCalled();
+});
+
+
+it("includes the selected facet when sharing a function with unfinished inputs", async () => {
+  const facet = "0x0000000000000000000000000000000000000002";
+  render(form(transfer, "read", false, false, "contract", facet));
+  fireEvent.click(screen.getByRole("button", { name: "Share transfer function call" }));
+  const link = screen.getByRole("textbox", { name: "Function call link" }) as HTMLInputElement;
+  const url = new URL(link.value);
+  expect(url.searchParams.get("facet")).toBe(facet);
+  expect(new URLSearchParams(url.hash.slice(1)).get("function")).toBe("transfer(address,uint256)");
+});
+
+
+it("shares a function even when its inferred input types are unknown", async () => {
+  const func = { type: "function", name: "selector: 0x12345678", selector: "0x12345678", inputInference: { source: "unknown", message: "Unknown" }, inputs: [], outputs: [] };
+  render(form(func, "write", true));
+  fireEvent.click(screen.getByRole("button", { name: "Share selector: 0x12345678 function call" }));
+  const link = screen.getByRole("textbox", { name: "Function call link" }) as HTMLInputElement;
+  const params = new URLSearchParams(new URL(link.value).hash.slice(1));
+  expect(params.get("function")).toBe("0x12345678");
+  expect(JSON.parse(params.get("args")!)).toEqual([]);
 });
