@@ -3,6 +3,26 @@ import { getEIP1967StorageSlot } from "@/lib/storageSlots";
 import { StorageError } from "./model";
 import type { StorageReadSession } from "./reader";
 
+// ZeppelinOS / FiatTokenProxy: keccak256("org.zeppelinos.proxy.implementation").
+export const LEGACY_IMPLEMENTATION_SLOT = BigInt(
+  "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3"
+);
+export function implementationStorageSlot(code: Hex): bigint {
+  const bytes = code.slice(2).toLowerCase();
+  for (let pc = 0; pc < bytes.length; pc += 2) {
+    const op = parseInt(bytes.slice(pc, pc + 2), 16);
+    if (
+      op === 0x7f &&
+      bytes.slice(pc + 2, pc + 66) ===
+        LEGACY_IMPLEMENTATION_SLOT.toString(16) &&
+      bytes.slice(pc + 66, pc + 68) === "54"
+    )
+      return LEGACY_IMPLEMENTATION_SLOT;
+    if (op >= 0x60 && op <= 0x7f) pc += 2 * (op - 0x5f);
+  }
+  return getEIP1967StorageSlot("implementation");
+}
+
 export interface CodeResolution {
   storageAddress: string;
   codeAddress: string;
@@ -11,7 +31,7 @@ export interface CodeResolution {
   ownerCode?: Hex;
   hops: {
     address: string;
-    kind: "eip1967" | "beacon" | "minimal";
+    kind: "eip1967" | "legacy" | "beacon" | "minimal";
     target: string;
   }[];
   warnings: string[];
@@ -70,7 +90,7 @@ export async function resolveStorageCode(
           result.code
         );
       let target: string | undefined;
-      let kind: "minimal" | "eip1967" | "beacon" = "minimal";
+      let kind: "minimal" | "eip1967" | "legacy" | "beacon" = "minimal";
       if (minimal) target = `0x${minimal[1]}`.toLowerCase();
       else if (hasDelegateCall(result.code)) {
         // An implementation can itself delegate to a library. Do not repeatedly
@@ -78,6 +98,8 @@ export async function resolveStorageCode(
         // pointer slot; doing so would turn ordinary library use into a false loop.
         if (
           depth > 0 &&
+          implementationStorageSlot(result.code) !==
+            LEGACY_IMPLEMENTATION_SLOT &&
           !["implementation", "beacon"].some((key) =>
             result.code
               .toLowerCase()
@@ -93,9 +115,12 @@ export async function resolveStorageCode(
           return result;
         }
         target = wordAddress(
-          await action.read(getEIP1967StorageSlot("implementation"))
+          await action.read(implementationStorageSlot(result.code))
         );
-        kind = "eip1967";
+        kind =
+          implementationStorageSlot(result.code) === LEGACY_IMPLEMENTATION_SLOT
+            ? "legacy"
+            : "eip1967";
         if (!target) {
           const beacon = wordAddress(
             await action.read(getEIP1967StorageSlot("beacon"))

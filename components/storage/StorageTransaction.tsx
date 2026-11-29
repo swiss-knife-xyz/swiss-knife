@@ -16,6 +16,7 @@ import {
   Link,
   SimpleGrid,
   Text,
+  Tooltip,
 } from "@chakra-ui/react";
 import {
   ArrowUpRight,
@@ -26,6 +27,11 @@ import {
 } from "lucide-react";
 import { detectStorageValueFormat } from "@/lib/storage/valueFormat";
 import { StorageContractLabels } from "./StorageContractLabels";
+import {
+  useTransactionDecoding,
+  changeKey,
+  pendingDecoding,
+} from "./useTransactionDecoding";
 import { StorageRawValue } from "./StorageRawValue";
 import { StorageTransactionSkeleton } from "./StorageTransactionSkeleton";
 import { NetworkSelect } from "@/components/NetworkSelect";
@@ -61,6 +67,48 @@ const StorageTransactionDecoded = dynamic(
     ),
   { loading: () => <StorageTransactionSkeleton compact /> }
 );
+function SlotDecodingDots() {
+  return (
+    <Tooltip label="Decoding…" hasArrow openDelay={150}>
+      <Box
+        as="span"
+        role="status"
+        aria-label="Decoding slot"
+        display="inline-flex"
+        alignItems="center"
+        gap="3px"
+        ml={2}
+        px={1}
+        py={1}
+        verticalAlign="middle"
+        flexShrink={0}
+        sx={{
+          "@keyframes storage-decoding-bounce": {
+            "0%, 60%, 100%": { transform: "translateY(0)", opacity: 0.45 },
+            "30%": { transform: "translateY(-3px)", opacity: 1 },
+          },
+          "@media (prefers-reduced-motion: reduce)": {
+            "& > span": { animation: "none" },
+          },
+        }}
+      >
+        {[0, 1, 2].map((i) => (
+          <Box
+            as="span"
+            key={i}
+            aria-hidden="true"
+            boxSize="3px"
+            borderRadius="full"
+            bg="blue.300"
+            animation="storage-decoding-bounce 1s ease-in-out infinite"
+            style={{ animationDelay: `${i * 120}ms` }}
+          />
+        ))}
+      </Box>
+    </Tooltip>
+  );
+}
+
 /** Separate from callTracer: fetching/failed storage evidence never replaces or
  * invalidates a successful call tree. Data is scoped to the saved RPC revision. */
 export function StorageTransaction({
@@ -95,11 +143,54 @@ export function StorageTransaction({
   const [journalLoading, setJournalLoading] = useState(false);
   const [selectedChange, setSelectedChange] = useState<StorageSlotChange>();
   const witness = useRef<StoragePrestateWitness | undefined>(undefined);
+  const witnessDocument = useRef(document);
+  witnessDocument.current = document;
+  const witnessPending = useRef<
+    | { signal: AbortSignal; promise: Promise<StoragePrestateWitness> }
+    | undefined
+  >(undefined);
+  const getWitness = useCallback(
+    async (signal: AbortSignal) => {
+      signal.throwIfAborted();
+      if (!document || witnessDocument.current !== document)
+        throw new DOMException("Transaction changed.", "AbortError");
+      if (
+        witness.current?.transactionHash === document.transactionHash &&
+        witness.current.chainId === document.chainId &&
+        witness.current.blockHash === document.block.hash
+      )
+        return witness.current;
+      if (!document) throw Error("No transaction loaded.");
+      if (!witnessPending.current || witnessPending.current.signal.aborted) {
+        const promise = fetchStoragePrestate(document, signal).then(
+          (result) => {
+            signal.throwIfAborted();
+            if (witnessDocument.current !== document)
+              throw new DOMException("Transaction changed.", "AbortError");
+            witness.current = result;
+            return result;
+          }
+        );
+        witnessPending.current = { signal, promise };
+      }
+      const result = await witnessPending.current.promise;
+      signal.throwIfAborted();
+      return result;
+    },
+    [document]
+  );
+  const decodedRows = useTransactionDecoding(
+    document,
+    journal,
+    page,
+    getWitness
+  );
   const active = useRef<AbortController | undefined>(undefined);
   const resetEvidence = useCallback(() => {
     active.current?.abort();
     setSelectedChange(undefined);
     witness.current = undefined;
+    witnessPending.current = undefined;
     setDocument(undefined);
     setJournal(undefined);
     setJournalError("");
@@ -448,7 +539,21 @@ export function StorageTransaction({
                   .slice(page * 50, (page + 1) * 50)
                   .filter((change) => change.address === address)
                   .map((change) => {
+                    const decoded =
+                      decodedRows[changeKey(change)] ?? pendingDecoding;
+                    const labels = [
+                      ...new Set(
+                        [
+                          ...(decoded.before?.fields ?? []),
+                          ...(decoded.after?.fields ?? []),
+                        ].map((field) => field.label)
+                      ),
+                    ];
+                    const name = labels.join(" · ");
+                    const decodedSuccessfully =
+                      !!name && !decoded.loading && !decoded.error;
                     const expanded =
+                      !decodedSuccessfully &&
                       selectedChange?.address === change.address &&
                       selectedChange?.slot === change.slot;
                     const beforeFormat = detectStorageValueFormat(
@@ -476,38 +581,54 @@ export function StorageTransaction({
                           mb={4}
                           spacing={2}
                         >
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            h="auto"
-                            py={1}
-                            px={0}
-                            whiteSpace="normal"
-                            textAlign="left"
-                            justifyContent="start"
-                            minW={0}
-                            color={expanded ? "blue.200" : "text.primary"}
-                            aria-label={`Decode changed slot ${change.address}:${change.slot}`}
-                            aria-expanded={expanded}
-                            leftIcon={
-                              expanded ? (
-                                <ChevronDown size={14} />
-                              ) : (
-                                <ChevronRight size={14} />
-                              )
-                            }
-                            onClick={() =>
-                              setSelectedChange(expanded ? undefined : change)
-                            }
-                          >
+                          {decodedSuccessfully ? (
                             <Text
                               fontFamily="mono"
+                              fontSize="sm"
                               overflowWrap="anywhere"
                               minW={0}
+                              py={1}
                             >
-                              Slot {shortSlot}
+                              {name}
                             </Text>
-                          </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              h="auto"
+                              py={1}
+                              px={0}
+                              whiteSpace="normal"
+                              textAlign="left"
+                              justifyContent="start"
+                              minW={0}
+                              color={expanded ? "blue.200" : "text.primary"}
+                              aria-label={`Storage details for slot ${change.address}:${change.slot}`}
+                              aria-expanded={expanded}
+                              leftIcon={
+                                expanded ? (
+                                  <ChevronDown size={14} />
+                                ) : (
+                                  <ChevronRight size={14} />
+                                )
+                              }
+                              onClick={() =>
+                                setSelectedChange(expanded ? undefined : change)
+                              }
+                            >
+                              <Text
+                                fontFamily="mono"
+                                fontSize={name ? "sm" : "xs"}
+                                overflowWrap="anywhere"
+                                minW={0}
+                              >
+                                {name || `Slot ${shortSlot}`}
+                                {!name && decoded.loading && (
+                                  <SlotDecodingDots />
+                                )}
+                              </Text>
+                            </Button>
+                          )}
                           <CopyToClipboard
                             textToCopy={change.slot}
                             size="xs"
@@ -515,6 +636,19 @@ export function StorageTransaction({
                             flexShrink={0}
                           />
                         </HStack>
+                        {name && (
+                          <Text
+                            fontFamily="mono"
+                            fontSize="xs"
+                            color="text.secondary"
+                            overflowWrap="anywhere"
+                            mt={-3}
+                            mb={4}
+                          >
+                            Slot {shortSlot}
+                            {decoded.loading && <SlotDecodingDots />}
+                          </Text>
+                        )}
                         <SimpleGrid
                           columns={{ base: 1, md: 2 }}
                           gap={4}
@@ -560,16 +694,8 @@ export function StorageTransaction({
                             document={document}
                             change={change}
                             journal={journal}
-                            getWitness={async (signal) => {
-                              if (witness.current) return witness.current;
-                              const result = await fetchStoragePrestate(
-                                document,
-                                signal
-                              );
-                              signal.throwIfAborted();
-                              witness.current = result;
-                              return result;
-                            }}
+                            getWitness={getWitness}
+                            decoded={decoded}
                           />
                         )}
                       </Box>

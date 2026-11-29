@@ -224,6 +224,9 @@ importers:
       semver:
         specifier: 7.8.6
         version: 7.8.6
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
       styled-components:
         specifier: ^6.3.8
         version: 6.3.8(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -311,6 +314,9 @@ importers:
         version: 3.2.4(@types/debug@4.1.13)(@types/node@20.2.5)(jiti@2.3.3)(jsdom@26.1.0(bufferutil@4.1.0)(utf-8-validate@5.0.10))(tsx@4.19.4)
 
 packages:
+
+  server-only@0.0.1:
+    resolution: {integrity: sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==}
 
   '@date-fns/tz@1.5.0':
     resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
@@ -8541,6 +8547,8 @@ packages:
     engines: {node: '>=10'}
     hasBin: true
 snapshots:
+
+  server-only@0.0.1: {}
 
   '@date-fns/tz@1.5.0': {}
 

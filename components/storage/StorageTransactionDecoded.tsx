@@ -11,6 +11,7 @@ import {
   Text,
   Textarea,
 } from "@chakra-ui/react";
+import type { TransactionDecoding } from "./useTransactionDecoding";
 import { StorageTransactionSkeleton } from "./StorageTransactionSkeleton";
 import { ParamValue } from "@/components/decodedParams/ParamValue";
 import {
@@ -39,11 +40,13 @@ export function StorageTransactionDecoded({
   change,
   journal,
   getWitness,
+  decoded,
 }: {
   document: StorageTransactionDocument;
   change: StorageSlotChange;
   journal?: StorageJournal;
   getWitness(signal: AbortSignal): Promise<StoragePrestateWitness>;
+  decoded?: TransactionDecoding;
 }) {
   const [before, setBefore] = useState<TransactionDecodedSide>(),
     [after, setAfter] = useState<TransactionDecodedSide>();
@@ -56,9 +59,14 @@ export function StorageTransactionDecoded({
   const witness = useRef<StoragePrestateWitness | undefined>(undefined);
   const decodeRef = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
-    void decodeRef.current();
+    if (decoded) {
+      setBefore(decoded.before);
+      setAfter(decoded.after);
+      setLoading(decoded.loading);
+      setError(decoded.error ?? "");
+    } else void decodeRef.current();
     return () => active.current?.abort();
-  }, [document, change, journal]);
+  }, [document, change, journal, decoded]);
   async function decode(manualMode = false) {
     active.current?.abort();
     const controller = new AbortController();

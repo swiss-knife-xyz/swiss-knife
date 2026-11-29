@@ -13,6 +13,11 @@ import { slotHex } from "@/lib/storage/model";
 import type { StorageTransactionDocument } from "@/lib/storage/transaction";
 const mocks = vi.hoisted(() => ({
   fetch: vi.fn(),
+  prestate: vi.fn(),
+  getWitness: undefined as
+    | undefined
+    | ((signal: AbortSignal) => Promise<unknown>),
+  rows: {} as Record<string, unknown>,
   saved: { ready: true, revision: 0 },
 }));
 vi.mock("@/lib/customChains/store", () => ({
@@ -21,7 +26,7 @@ vi.mock("@/lib/customChains/store", () => ({
 vi.mock("@/lib/storage/transactionBrowser", () => ({
   fetchStorageTransaction: mocks.fetch,
   fetchStorageJournal: vi.fn(),
-  fetchStoragePrestate: vi.fn(),
+  fetchStoragePrestate: mocks.prestate,
 }));
 vi.mock("@/components/NetworkSelect", () => ({
   NetworkSelect: ({
@@ -45,7 +50,23 @@ vi.mock("@/components/NetworkSelect", () => ({
 }));
 vi.mock("@/utils", () => ({ getPath: (tool: string) => `/${tool}/` }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
-vi.mock("./StorageContractLabels", () => ({ StorageContractLabels: () => null }));
+vi.mock("./StorageContractLabels", () => ({
+  StorageContractLabels: () => null,
+}));
+vi.mock("./useTransactionDecoding", () => ({
+  useTransactionDecoding: (
+    _doc: unknown,
+    _journal: unknown,
+    _page: number,
+    getWitness: (signal: AbortSignal) => Promise<unknown>
+  ) => {
+    mocks.getWitness = getWitness;
+    return mocks.rows;
+  },
+  changeKey: (change: { address: string; slot: string }) =>
+    `${change.address}:${change.slot}`,
+  pendingDecoding: { loading: true },
+}));
 import { StorageTransaction } from "./StorageTransaction";
 const address = `0x${"11".repeat(20)}` as const;
 const hash = slotHex(1n);
@@ -91,6 +112,8 @@ beforeEach(() => {
   }));
   window.history.replaceState(null, "", "/storage?rpc=secret#private");
   mocks.saved = { ready: true, revision: 0 };
+  mocks.prestate.mockReset();
+  mocks.rows = {};
   mocks.fetch.mockReset();
   mocks.fetch.mockImplementation(async (chainId, hash) =>
     document(chainId, hash)
@@ -245,7 +268,7 @@ it("groups changes by contract and toggles each slot inline", async () => {
   await waitFor(() => expect(screen.getByText("2 changed slots")).toBeTruthy());
   expect(screen.getAllByText("Contract")).toHaveLength(1);
   const slot = screen.getByRole("button", {
-    name: `Decode changed slot ${address}:${slotHex(0n)}`,
+    name: `Storage details for slot ${address}:${slotHex(0n)}`,
   });
   fireEvent.click(slot);
   expect(slot.getAttribute("aria-expanded")).toBe("true");
@@ -282,4 +305,76 @@ it("does not auto-load a pasted plain transaction hash", () => {
     { clipboardData: { getData: () => hash } }
   );
   expect(mocks.fetch).not.toHaveBeenCalled();
+});
+
+it("shows raw values first, then replaces the heading with the resolved name without a click", async () => {
+  const view = render(
+    <ChakraProvider>
+      <StorageTransaction
+        standalone
+        chainId={1}
+        transactionHash={hash}
+        autoLoad
+      />
+    </ChakraProvider>
+  );
+  const label = `Storage details for slot ${address}:${slotHex(0n)}`;
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: label })).toBeTruthy()
+  );
+  expect(screen.getByRole("button", { name: label }).textContent).toContain(
+    "Slot 0"
+  );
+  const decoding = screen.getByRole("status", { name: "Decoding slot" });
+  fireEvent.pointerEnter(decoding);
+  expect(await screen.findByRole("tooltip")).toHaveProperty(
+    "textContent",
+    "Decoding…"
+  );
+  fireEvent.pointerLeave(decoding);
+  expect(screen.getByText("Before")).toBeTruthy();
+  expect(screen.getByText("After")).toBeTruthy();
+  mocks.rows = {
+    [`${address}:${slotHex(0n)}`]: {
+      loading: false,
+      before: { fields: [{ label: "balances[alice]" }] },
+    },
+  };
+  view.rerender(
+    <ChakraProvider>
+      <StorageTransaction
+        standalone
+        chainId={1}
+        transactionHash={hash}
+        autoLoad
+      />
+    </ChakraProvider>
+  );
+  expect(screen.queryByRole("button", { name: label })).toBeNull();
+  expect(screen.getByText("balances[alice]")).toBeTruthy();
+  expect(screen.getByText("Slot 0")).toBeTruthy();
+  expect(screen.queryByRole("status", { name: "Decoding slot" })).toBeNull();
+});
+
+it("shares one prestate request between background slots, including a failed request", async () => {
+  render(
+    <ChakraProvider>
+      <StorageTransaction
+        standalone
+        chainId={1}
+        transactionHash={hash}
+        autoLoad
+      />
+    </ChakraProvider>
+  );
+  await waitFor(() => expect(screen.getByText(/1 changed slots/)).toBeTruthy());
+  const signal = new AbortController().signal;
+  mocks.prestate.mockRejectedValue(new Error("No prestate"));
+  const results = await Promise.allSettled([
+    mocks.getWitness!(signal),
+    mocks.getWitness!(signal),
+  ]);
+  expect(results.map((r) => r.status)).toEqual(["rejected", "rejected"]);
+  await expect(mocks.getWitness!(signal)).rejects.toThrow("No prestate");
+  expect(mocks.prestate).toHaveBeenCalledTimes(1);
 });

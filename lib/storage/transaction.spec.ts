@@ -138,3 +138,32 @@ describe("transaction boundary storage evidence", () => {
     ).rejects.toThrow(/required word/);
   });
 });
+
+it("uses only identity-matched transaction input and bounded receipt words as key hints", async () => {
+  const base = provider();
+  const inputWord = slotHex(7n),
+    logWord = slotHex(8n);
+  const collect = (txHash: string) =>
+    collectStorageTransaction(1, hash, async (method) => {
+      if (method === "eth_getTransactionByHash")
+        return {
+          hash: txHash,
+          blockHash,
+          transactionIndex: "0x0",
+          from: address,
+          input: `0xa9059cbb${inputWord.slice(2)}`,
+        };
+      const result = await base(method);
+      return method === "eth_getTransactionReceipt"
+        ? {
+            ...(result as object),
+            logs: [{ address, topics: [slotHex(99n), logWord], data: "0x" }],
+          }
+        : result;
+    });
+  const valid = await collect(hash);
+  expect(valid.mappingKeys).toContain(inputWord);
+  expect(valid.mappingKeys).toContain(logWord);
+  expect(valid.mappingKeys).not.toContain(slotHex(99n));
+  expect((await collect(parentHash)).mappingKeys).not.toContain(inputWord);
+});

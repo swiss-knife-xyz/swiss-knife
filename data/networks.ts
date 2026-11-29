@@ -390,10 +390,29 @@ export const chainIdToCustomRpcUrl: Record<number, string | undefined> = {
 
 // Fixed Alchemy network identifiers for server-owned tracing, never user RPC URLs.
 // https://www.alchemy.com/docs/reference/node-supported-chains
-// prestateTracer diffMode was probed independently of callTracer on 2026-11-28.
+// Both prestateTracer diffMode and normal prestate were probed independently of
+// callTracer against mined transactions on 2026-11-29. Provider access still
+// depends on the server app's enabled networks and plan.
 // Saved RPCs are attempted directly regardless of this hosted-only capability list.
 export const alchemyStorageTraceNetworks: Readonly<Partial<Record<number, string>>> = Object.freeze({
   [mainnet.id]: "eth-mainnet",
+  [sepolia.id]: "eth-sepolia",
+  [base.id]: "base-mainnet",
+  [baseSepolia.id]: "base-sepolia",
+  [arbitrum.id]: "arb-mainnet",
+  [arbitrumSepolia.id]: "arb-sepolia",
+  [optimism.id]: "opt-mainnet",
+  [optimismSepolia.id]: "opt-sepolia",
+  [polygon.id]: "polygon-mainnet",
+  [polygonAmoy.id]: "polygon-amoy",
+  [bsc.id]: "bnb-mainnet",
+  [linea.id]: "linea-mainnet",
+  [lineaSepolia.id]: "linea-sepolia",
+  [mantle.id]: "mantle-mainnet",
+  [zora.id]: "zora-mainnet",
+  [zoraSepolia.id]: "zora-sepolia",
+  [robinhood.id]: "robinhood-mainnet",
+  [fraxtal.id]: "frax-mainnet",
 });
 export const alchemyTraceNetworks: Readonly<Partial<Record<number, string>>> = Object.freeze({
   [mainnet.id]: "eth-mainnet",

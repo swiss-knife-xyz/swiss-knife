@@ -1,3 +1,5 @@
+import "server-only";
+
 // Server-only tracing transport. Import from API routes, never client components.
 import {
   alchemyTraceNetworks,

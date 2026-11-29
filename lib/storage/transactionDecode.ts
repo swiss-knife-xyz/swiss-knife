@@ -1,6 +1,11 @@
 import type { Hex } from "viem";
 import { getEIP1967StorageSlot } from "@/lib/storageSlots";
-import { hasDelegateCall, wordAddress } from "./proxy";
+import {
+  hasDelegateCall,
+  wordAddress,
+  implementationStorageSlot,
+  LEGACY_IMPLEMENTATION_SLOT,
+} from "./proxy";
 import {
   slotHex,
   type LayoutArtifact,
@@ -10,6 +15,7 @@ import {
 import { decodeStorageValue } from "./decode";
 import { storageLocationsAtSlot } from "./interpret";
 import { recoverObservedStoragePaths } from "./preimages";
+import { matchTransactionMappingPaths } from "./transactionKeys";
 import type { StorageJournal } from "./journal";
 import type {
   StoragePrestateWitness,
@@ -196,13 +202,12 @@ export async function decodeTransactionSide(options: {
       // Avoid mistaking an implementation's library calls for another owner pointer.
       if (
         depth > 0 &&
+        implementationStorageSlot(current) !== LEGACY_IMPLEMENTATION_SLOT &&
         !current.includes(getEIP1967StorageSlot("implementation").toString(16))
       )
         break;
       try {
-        target = wordAddress(
-          await read(getEIP1967StorageSlot("implementation"))
-        );
+        target = wordAddress(await read(implementationStorageSlot(current)));
         if (!target) {
           const beacon = wordAddress(
             await read(getEIP1967StorageSlot("beacon"))
@@ -285,11 +290,14 @@ export async function decodeTransactionSide(options: {
     const paths = hashes
       ? await recoverObservedStoragePaths(scope, hashes, change.address)
       : [];
-    const locations = await storageLocationsAtSlot(
-      scope,
-      BigInt(change.slot),
-      paths.map((p) => p.location)
-    );
+    const locations = await storageLocationsAtSlot(scope, BigInt(change.slot), [
+      ...paths.map((p) => p.location),
+      ...(await matchTransactionMappingPaths(
+        scope,
+        document.mappingKeys ?? [],
+        BigInt(change.slot)
+      )),
+    ]);
     for (const location of locations) {
       const field: TransactionFieldInterpretation = {
         label: location.label,

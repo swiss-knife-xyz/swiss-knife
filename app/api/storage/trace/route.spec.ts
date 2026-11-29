@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { createHostedTraceHandler } from "@/lib/tracer/server";
 const hash = `0x${"11".repeat(32)}`;
 const blockHash = `0x${"22".repeat(32)}`;
@@ -76,6 +77,7 @@ describe("fixed hosted storage trace transport", () => {
       "eth_getTransactionReceipt",
       "eth_getBlockByNumber",
       "debug_traceTransaction",
+      "eth_getTransactionByHash",
       "eth_getBlockByNumber",
       "eth_getTransactionReceipt",
     ]);
@@ -87,7 +89,7 @@ describe("fixed hosted storage trace transport", () => {
       fetch: fetcher,
       key: () => "SECRET",
     });
-    expect((await handler(request({ chainId: 8453, hash }))).status).toBe(404);
+    expect((await handler(request({ chainId: 324, hash }))).status).toBe(404);
     expect(
       (
         await handler(
@@ -98,3 +100,27 @@ describe("fixed hosted storage trace transport", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
+
+it.each(["storage", "storage-prestate"] as const)(
+  "%s reads the server environment key and never echoes provider diagnostics",
+  async (kind) => {
+    vi.stubEnv("ALCHEMY_API_KEY", "SERVER_SECRET");
+    try {
+      const fetcher = vi.fn<typeof fetch>().mockRejectedValue(
+        new Error("https://base-mainnet.g.alchemy.com/v2/SERVER_SECRET")
+      );
+      const handler = createHostedTraceHandler({ kind, fetch: fetcher });
+      const response = await handler(request({ chainId: 8453, hash }));
+      expect(response.status).toBe(502);
+      expect(await response.text()).toBe(
+        JSON.stringify({ error: "Tracing provider is unavailable." })
+      );
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(fetcher.mock.calls[0][0]).toBe(
+        "https://base-mainnet.g.alchemy.com/v2/SERVER_SECRET"
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }
+);

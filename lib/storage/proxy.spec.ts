@@ -92,3 +92,25 @@ it("detects forwarding loops and missing implementation code", async () => {
     "No contract code"
   );
 });
+
+it("resolves a legacy ZeppelinOS pointer at the pinned snapshot", async () => {
+  const { LEGACY_IMPLEMENTATION_SLOT, implementationStorageSlot } =
+    await import("./proxy");
+  const code = `0x7f${slotHex(LEGACY_IMPLEMENTATION_SLOT).slice(2)}54f4` as Hex;
+  const transport = rpc();
+  vi.mocked(transport.code).mockImplementation(async (a) =>
+    a === proxy ? code : "0x6000"
+  );
+  vi.mocked(transport.word).mockImplementation(async (_a, slot) =>
+    BigInt(slot) === LEGACY_IMPLEMENTATION_SLOT ? encoded(impl) : slotHex(0n)
+  );
+  expect(
+    (await resolveStorageCode(await create(transport))).hops[0]
+  ).toMatchObject({ kind: "legacy", target: impl });
+  // A constant inside a larger PUSH operand must not trigger proxy recognition.
+  expect(
+    implementationStorageSlot(
+      `0x7f${"00".repeat(31)}7f${slotHex(LEGACY_IMPLEMENTATION_SLOT).slice(2)}54`
+    )
+  ).toBe(getEIP1967StorageSlot("implementation"));
+});

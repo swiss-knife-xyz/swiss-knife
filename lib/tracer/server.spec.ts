@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { createHostedTraceHandler } from "./server";
 const hash = `0x${"ab".repeat(32)}`;
 const call = {

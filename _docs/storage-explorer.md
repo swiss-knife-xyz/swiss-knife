@@ -120,9 +120,12 @@ the same block.
 `POST /api/storage/trace` accepts only `{chainId, hash}`. It reuses the fixed hosted
 transport's same-origin validation, bounded streams, timeout, quota and credential
 handling. `alchemyStorageTraceNetworks` in `data/networks.ts` is a separate,
-explicit hosted capability list; currently mainnet only. CallTracer support does
-not enable this feature on other networks. No arbitrary tracer source, method or
-RPC URL is accepted. Saved endpoints are attempted directly without hosted/public
+explicit hosted capability list, independently checked for both diffMode and
+normal prestate on 2026-11-29. CallTracer support alone does not enable this feature.
+Both routes use the server-only `ALCHEMY_API_KEY`, shared with Trace; the transport
+is guarded by `server-only` so a client import fails the Next.js build. Requests
+from the browser contain only chain ID and transaction hash, never the provider
+key. No arbitrary tracer source, method or RPC URL is accepted. Saved endpoints are attempted directly without hosted/public
 fallback. Public hosting unavailability allows an ordinary direct RPC attempt;
 hosted provider failures/rate limits do not trigger more requests elsewhere.
 
@@ -141,12 +144,26 @@ bounded before parsing.
 
 `decodeTransactionLocation` reuses the storage decoder only with words evidenced
 at the requested boundary. It refuses missing dependencies rather than borrowing
-block-end values. Selecting a changed slot opens **Decode selected change**, which
-resolves before and after layouts independently. When boundary code/pointer words
+block-end values. Visible transaction rows show before/after words immediately and resolve names
+in the background, without expansion. Up to three rows decode concurrently;
+prestate and per-runtime layout/namespace requests are shared. Each resolved name
+replaces the heading, with the physical slot underneath. Before and after layouts
+are resolved independently. Resolved rows are static; unresolved rows can still
+expand to expose details and manual layouts. When boundary code/pointer words
 are missing, a separate fixed native `prestateTracer` operation collects a transaction
 prestate witness (`/api/storage/prestate` for allowlisted public hosting, direct for
 saved RPCs). Witness identity/code/words must agree with the committed document.
-Owner and standard implementation scopes remain separate, including intra-transaction
+The transaction decoder follows both EIP-1967 and recognized legacy ZeppelinOS
+implementation pointers from boundary words. Legacy pointers are selected only
+when executable proxy bytecode references the legacy slot with PUSH32/SLOAD.
+Public sender/recipient/input words and receipt log words provide at most 64
+mapping-key candidates. The input transaction must match the receipt's hash,
+block and index. A bounded search through the code-associated layout recomputes
+mapping paths (including nested mappings); only an exact physical-slot match is
+shown. Candidates do not establish variable names by themselves. Dynamic
+string/bytes keys and paths outside the search budget still need explicit keys
+or trace preimages. This does not infer semantic token units or packed flags.
+Owner and implementation scopes remain separate, including intra-transaction
 upgrades. Missing dependencies/code, beacon-return context and EIP-7702 remain
 explicitly unresolved rather than borrowing block-end state. Manual interpretations
 are available independently for each side. Collected witnesses join JSON exports.

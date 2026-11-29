@@ -13,7 +13,7 @@ vi.mock("@/lib/publicClient", () => ({
 }));
 vi.mock("@/data/networks", () => ({
   getRuntimeCustomChain: () => (mocks.custom ? { id: 1 } : undefined),
-  alchemyStorageTraceNetworks: { 1: "eth-mainnet" },
+  alchemyStorageTraceNetworks: { 1: "eth-mainnet", 8453: "base-mainnet" },
 }));
 import {
   fetchStorageTransaction,
@@ -103,3 +103,30 @@ it("does not fall back after a hosted rate limit", async () => {
   ).rejects.toThrow(/rate limit/);
   expect(mocks.request).not.toHaveBeenCalled();
 });
+
+it.each([1, 8453])(
+  "sends only chain and hash to same-origin hosting on chain %s",
+  async (chainId) => {
+    const document = {
+      version: 1,
+      source: "geth-prestate-diff",
+      chainId,
+      transactionHash: hash,
+    };
+    mocks.fetch.mockResolvedValue(Response.json(document));
+    await expect(
+      fetchStorageTransaction(chainId, hash, new AbortController().signal)
+    ).resolves.toEqual(document);
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      "/api/storage/trace",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "same-origin",
+        redirect: "error",
+        cache: "no-store",
+        body: JSON.stringify({ chainId, hash }),
+      })
+    );
+    expect(mocks.request).not.toHaveBeenCalled();
+  }
+);

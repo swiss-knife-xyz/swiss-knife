@@ -5,6 +5,7 @@ import {
   type StorageLocation,
   type StorageValue,
 } from "./model";
+import { transactionMappingKeys } from "./transactionHints";
 import { decodeStorageValue } from "./decode";
 
 /** A transaction boundary is different from the end-of-block snapshot. Never
@@ -25,6 +26,8 @@ export interface StorageTransactionDocument {
     afterCode?: Hex;
     lifecycle: "existing" | "created" | "deleted";
   }[];
+  /** Candidate keys from identity-checked input and receipt logs, never slot labels. */
+  mappingKeys?: Hex[];
   completeness: "provider-diff";
   warnings: string[];
 }
@@ -251,6 +254,21 @@ export async function collectStorageTransaction(
       MAX_STORAGE_TRACE_BYTES
     )
   );
+  let transaction: unknown;
+  try {
+    const tx = traceObject(
+      await rpc("eth_getTransactionByHash", [transactionHash], 1024 * 1024)
+    );
+    if (
+      checkedHex(tx.hash, HASH) === transactionHash &&
+      checkedHex(tx.blockHash, HASH) === blockHash &&
+      quantity(tx.transactionIndex) === index
+    )
+      transaction = tx;
+  } catch {
+    // Metadata is optional; lack of key hints must not discard a committed diff.
+  }
+  const mappingKeys = transactionMappingKeys(transaction, receipt);
   const finalBlock = traceObject(
     await rpc("eth_getBlockByNumber", [blockTag, false], 2 * 1024 * 1024)
   );
@@ -279,6 +297,7 @@ export async function collectStorageTransaction(
     transactionIndex: index.toString(),
     status: receipt.status === "0x1" ? "success" : "reverted",
     ...diff,
+    mappingKeys,
     completeness: "provider-diff",
     warnings: [
       "Committed persistent storage changes only. Unchanged, restored, reverted and transient write attempts are not included.",

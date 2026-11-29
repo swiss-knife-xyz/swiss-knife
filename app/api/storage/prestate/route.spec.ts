@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
 import { createHostedTraceHandler } from "@/lib/tracer/server";
 import { slotHex } from "@/lib/storage/model";
 const address = `0x${"11".repeat(20)}`;
@@ -7,6 +8,8 @@ it("collects diff plus normal prestate through fixed hosts/options and returns n
   const fetcher = vi.fn<typeof fetch>(async (url, init) => {
     expect(url).toBe("https://eth-mainnet.g.alchemy.com/v2/SECRET");
     const { method, params } = JSON.parse(init!.body as string);
+    if (method === "eth_getTransactionByHash")
+      return Response.json({ result: null });
     const result =
       method === "eth_chainId"
         ? "0x1"

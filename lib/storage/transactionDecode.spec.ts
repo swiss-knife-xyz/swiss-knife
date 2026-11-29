@@ -122,3 +122,112 @@ it("does not relabel an absent/deleted account with the other side's runtime", a
   expect(before.fields).toHaveLength(0);
   expect(before.contexts).toHaveLength(0);
 });
+
+it("follows the USDC legacy pointer and verifies sender/recipient balance mapping slots", async () => {
+  const { LEGACY_IMPLEMENTATION_SLOT } = await import("./proxy");
+  const { encodeAbiParameters, keccak256 } = await import("viem");
+  const sender = "0x63a556c75443b176b5a4078e929e38beb37a1ff2";
+  const recipient = "0xab7def16d63c49422bd8692e118ab780eb5410e6";
+  const implementation = `0x${"22".repeat(20)}` as const;
+  const legacyCode =
+    `0x7f${slotHex(LEGACY_IMPLEMENTATION_SLOT).slice(2)}54f4` as const;
+  const mapping: StorageScope = {
+    ...scope,
+    layout: {
+      storage: [
+        { label: "balanceAndBlacklistStates", slot: "9", offset: 0, type: "m" },
+      ],
+      types: {
+        ...scope.layout.types,
+        a: { label: "address", encoding: "inplace", numberOfBytes: "20" },
+        m: {
+          label: "mapping(address => uint256)",
+          encoding: "mapping",
+          numberOfBytes: "32",
+          key: "a",
+          value: "u",
+        },
+      },
+    },
+  };
+  const keys = [sender, recipient].map((a) =>
+    encodeAbiParameters([{ type: "address" }], [a as `0x${string}`])
+  );
+  const changes = [
+    {
+      address,
+      slot: keccak256(
+        encodeAbiParameters(
+          [{ type: "address" }, { type: "uint256" }],
+          [sender, 9n]
+        )
+      ),
+      before: slotHex(31431248n),
+      after: slotHex(26431248n),
+    },
+    {
+      address,
+      slot: keccak256(
+        encodeAbiParameters(
+          [{ type: "address" }, { type: "uint256" }],
+          [recipient, 9n]
+        )
+      ),
+      before: slotHex(250000000n),
+      after: slotHex(255000000n),
+    },
+  ];
+  const doc = {
+    ...document,
+    changes,
+    mappingKeys: keys,
+    accounts: [
+      { address, beforeCode: legacyCode, lifecycle: "existing" as const },
+    ],
+  };
+  const witness = normalizeStoragePrestate(
+    {
+      [address]: {
+        code: legacyCode,
+        storage: {
+          [slotHex(LEGACY_IMPLEMENTATION_SLOT)]:
+            `0x${"0".repeat(24)}${implementation.slice(2)}`,
+        },
+      },
+      [implementation]: { code: "0x6000" },
+    },
+    doc
+  );
+  const resolver = async (a: `0x${string}`, runtime: `0x${string}`) => ({
+    ...(await layoutResolver(a, runtime)),
+    scopes: a === implementation ? [mapping] : [],
+  });
+  for (const [i, change] of changes.entries()) {
+    for (const side of ["before", "after"] as const) {
+      const result = await decodeTransactionSide({
+        document: doc,
+        change,
+        side,
+        witness,
+        layoutResolver: resolver,
+        signal: new AbortController().signal,
+      });
+      expect(result.fields).toHaveLength(1);
+      expect(result.fields[0].label.toLowerCase()).toContain(
+        [sender, recipient][i]
+      );
+      expect(result.fields[0].value?.value).toBe(
+        BigInt(change[side]).toString()
+      );
+    }
+  }
+  const noKeys = await decodeTransactionSide({
+    document: { ...doc, mappingKeys: [] },
+    change: changes[0],
+    side: "before",
+    witness,
+    layoutResolver: resolver,
+    signal: new AbortController().signal,
+  });
+  expect(noKeys.fields).toHaveLength(0);
+});

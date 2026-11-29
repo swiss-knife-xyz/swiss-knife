@@ -19,7 +19,7 @@ export interface ObservedStoragePath {
 }
 /** Recover only a canonical key of the declared type. Re-encoding below must
  * reproduce the entire captured preimage and resulting physical slot. */
-function keyValue(type: StorageType, encoded: Hex): string | undefined {
+export function keyValue(type: StorageType, encoded: Hex): string | undefined {
   try {
     if (type.label === "string")
       return new TextDecoder("utf-8", { fatal: true }).decode(
