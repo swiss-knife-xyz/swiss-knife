@@ -11,12 +11,10 @@ import { faucets, type FaucetEntry } from "@/app/faucet/faucets";
 
 export const runtime = "edge";
 
-export const alt = "ETH.sh faucet directory";
-export const size = {
+const size = {
   width: 1200,
   height: 630,
 };
-export const contentType = "image/png";
 
 const chainIconMap: Array<[string, string]> = [
   ["ApeChain", "/chainIcons/apechain.webp"],

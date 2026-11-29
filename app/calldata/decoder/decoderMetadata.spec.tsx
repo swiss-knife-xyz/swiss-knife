@@ -827,3 +827,37 @@ it("opens the Uniswap revert example with its ABI and decodes without a transact
   expect(mocks.getClient).not.toHaveBeenCalled();
   expect(screen.queryByTestId("clear-summary")).toBeNull();
 });
+
+it("prefills a plain transaction hash without lookup or URL network until the user chooses", async () => {
+  const hash = `0x${"ac".repeat(32)}`;
+  const getTransaction = vi.fn(async () => ({ input: "0x12345678", to: address }));
+  mocks.getClient.mockReturnValue({ getTransaction, getTransactionReceipt: vi.fn(async () => ({ logs: [] })) });
+  render(page(`tx=${hash}`));
+  expect((screen.getByPlaceholderText("etherscan link / tx hash") as HTMLInputElement).value).toBe(hash);
+  expect(screen.getByRole("combobox", { name: "Network" })).toBeTruthy();
+  expect(getTransaction).not.toHaveBeenCalled();
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 100)); });
+  for (const [update] of mocks.url.mock.calls) expect(update.searchParams.get("chainId")).toBeNull();
+  fireEvent.change(screen.getByRole("combobox", { name: "Network" }), { target: { value: "8453" } });
+  expect(getTransaction).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Decode" }));
+  await waitFor(() => expect(getTransaction).toHaveBeenCalledExactlyOnceWith({ hash }));
+  expect(mocks.getClient).toHaveBeenCalledWith(8453);
+});
+
+it("does not steal focus or close settings when opened before the page autofocus frame", () => {
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+  try {
+    render(page());
+    const gear = screen.getByRole("button", { name: gearName });
+    fireEvent.click(gear);
+    const select = screen.getByRole("combobox", { name: lookupName });
+    expect(document.activeElement).toBe(select);
+    act(() => vi.advanceTimersToNextFrame());
+    expect(screen.getByRole("dialog", { name: gearName })).toBeTruthy();
+    expect(gear.getAttribute("aria-expanded")).toBe("true");
+    expect(document.activeElement).toBe(select);
+  } finally {
+    vi.useRealTimers();
+  }
+});

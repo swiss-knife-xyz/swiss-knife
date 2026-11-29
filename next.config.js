@@ -133,6 +133,43 @@ const nextConfig = {
         destination: "https://eth.sh/api/og/wallet-bridge",
         permanent: true,
       },
+      // Storage Explorer replaces Storage Slots; incoming query params are preserved.
+      {
+        source: "/",
+        has: [{ type: "host", value: "storage-slots\\.eth\\.sh" }],
+        destination: "https://storage.eth.sh/",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "storage-slots\\.eth\\.sh" }],
+        destination: "https://storage.eth.sh/:path*",
+        permanent: true,
+      },
+      {
+        source: "/storage-slots",
+        has: [{ type: "host", value: "(?:www\\.)?eth\\.sh" }],
+        destination: "https://storage.eth.sh/",
+        permanent: true,
+      },
+      {
+        source: "/storage-slots/:path*",
+        has: [{ type: "host", value: "(?:www\\.)?eth\\.sh" }],
+        destination: "https://storage.eth.sh/:path*",
+        permanent: true,
+      },
+      {
+        source: "/storage-slots",
+        missing: [{ type: "host", value: "(?:.*\\.)?eth\\.sh" }],
+        destination: "/storage",
+        permanent: true,
+      },
+      {
+        source: "/storage-slots/:path*",
+        missing: [{ type: "host", value: "(?:.*\\.)?eth\\.sh" }],
+        destination: "/storage/:path*",
+        permanent: true,
+      },
       // Retired Send Tx subpaths point directly to the tool root.
       {
         source: "/send-tx",

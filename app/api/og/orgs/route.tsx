@@ -3,12 +3,10 @@ import { ethereumOrgs, type EthereumOrg } from "@/app/orgs/data";
 
 export const runtime = "edge";
 
-export const alt = "Ethereum Orgs Directory";
-export const size = {
+const size = {
   width: 1200,
   height: 630,
 };
-export const contentType = "image/png";
 
 const logoSrcOverrides: Record<string, string> = {
   "ethereum-foundation": "/external/ethereum-foundation.svg",

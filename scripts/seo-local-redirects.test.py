@@ -58,5 +58,28 @@ class TxMigrationRedirects(unittest.TestCase):
                     self.assertEqual(response.status, 308)
                     self.assertEqual(response.headers.get("Location"), f"{target}?{query}")
 
+class StorageMigrationRedirects(unittest.TestCase):
+    def test_storage_slots_redirects_preserve_query_parameters(self):
+        query = "chainId=1&address=0x123&block=12345&view=raw&tag=a&tag=b"
+        cases = [
+            ("storage-slots.eth.sh", "/", "https://storage.eth.sh/"),
+            ("storage-slots.eth.sh", "/nested/path", "https://storage.eth.sh/nested/path"),
+            ("eth.sh", "/storage-slots", "https://storage.eth.sh/"),
+            ("www.eth.sh", "/storage-slots", "https://storage.eth.sh/"),
+            ("localhost:3215", "/storage-slots", "/storage"),
+            ("review.vercel.app", "/storage-slots", "/storage"),
+        ]
+        opener = urllib.request.build_opener(NoRedirect)
+        for host, path, target in cases:
+            with self.subTest(host=host, path=path):
+                req = urllib.request.Request(f"{ORIGIN}{path}?{query}", headers={"Host": host}, method="HEAD")
+                try:
+                    response = opener.open(req, timeout=30)
+                except urllib.error.HTTPError as error:
+                    response = error
+                with response:
+                    self.assertEqual(response.status, 308)
+                    self.assertEqual(response.headers.get("Location"), f"{target}?{query}")
+
 if __name__ == "__main__":
     unittest.main()

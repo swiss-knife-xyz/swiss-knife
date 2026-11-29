@@ -1,0 +1,146 @@
+STORAGE.ETH.SH — FEASIBILITY AND REQUIREMENTS
+Research date: 28 November 2026
+Scope: research, recovered UI references and repository review. No application implementation or deployment.
+
+DECISION
+Build a verified-contract storage inspector first, using Sourcify layouts plus existing ETH.sh components. No dedicated node or indexing database is needed for this first scope. Historical reads need an RPC that retains the requested state. Full evm.storage parity adds an independent, substantial indexing and tracing project.
+
+SCREENSHOT ARCHIVE
+Open gallery.html. It contains 14 actual evm.storage UI screenshots, 3 explicitly identified roadmap previews, 3 related-tool UI screenshots and 1 related architecture diagram. Every included image was visually inspected. sources.json records original URLs, source pages, hashes and classification. No recreated or AI-generated images are included.
+
+The most useful references are:
+- usdc-map: byte ruler, occupied-byte segments, Map/Table/Raw tabs, constants/immutables disclosure.
+- usdc-table and usdc-proxy-overview: named variables, physical slots and offsets, types, values, proxy context.
+- dn404-slot: six packed fields in one assembly-based storage slot; visual layout is useful even when ordinary compiler storageLayout is incomplete.
+- balancer-solc and balancer-variable-detail: dark theme map and nested mapping detail.
+- full-trace and expanded-trace: call tree with SHA3, SLOAD, SSTORE and logs, including named mapping accesses and before/after values.
+- abi-form: typed function inputs, transaction-based template generation and simulation context.
+- homepage-search, account-balances, account-transactions, transaction-details and balance-changes: surrounding explorer flows.
+
+Coverage is best effort. Medium's embedded walkthroughs did not expose playable media during retrieval. A standalone mapping-key browser and variable-history detail screenshot were not recovered. The transaction-list image is an account transaction list, not variable history. The Wayback image index returned branding assets, not additional UI screenshots. The three preview images establish published designs, not proof that those exact designs shipped.
+
+Original product announcements:
+https://blog.smlxl.io/introducing-evm-storage-c9fae8055286
+https://blog.smlxl.io/announcing-transaction-traces-on-evm-storage-3a4e66e312fc
+https://blog.smlxl.io/announcing-contract-interaction-on-evm-storage-ed0115b6d7b3
+https://blog.smlxl.io/announcing-bytecode-generated-storage-layouts-on-evm-storage-96761758d397
+https://blog.smlxl.io/a-deep-dive-into-our-storage-layout-extractor-51554185d8af
+
+Dune announced the sunset on 20 December 2024:
+https://dune.com/blog/sunsetting-evm-storage
+
+WHAT WE CAN BUILD WITHOUT AN INDEXER
+- Address/name + independent network selection + optional block/date context.
+- Automatic verified layout lookup; raw slot mode when unavailable.
+- Map, Table and Raw views linked to the same selection and decoded value model.
+- Scalars, packed fields, structs, nested fixed/dynamic arrays, strings and bytes.
+- Mapping lookup from typed user-supplied keys, including nested mappings.
+- Array range paging, byte-offset disclosure, exact raw slot values, copy/export/share links.
+- Historical snapshots and comparisons between two selected blocks when supported by RPC.
+- Standard proxy and namespace awareness, with explicit code and storage identities.
+
+WHAT NEEDS MORE INFRASTRUCTURE
+Transaction state diff: prestateTracer in diffMode or a supported equivalent; provider support must be tested separately from callTracer.
+Ordered writes and mapping preimages: opcode evidence or a bounded purpose-built tracer; account for call frames, rollback and intermediate writes.
+All observed mapping keys and complete per-variable change history: an indexed feed of storage activity/preimages or a specialist provider. Archive access alone is not that index.
+Unverified typed layouts: optional symbolic bytecode inference, with inferred provenance and incomplete coverage visible.
+Simulation with storage changes: debug_traceCall or equivalent simulation backend. Existing read/write forms do not establish this capability.
+
+SOURCIFY: YES, USE IT AS THE FIRST LAYOUT PROVIDER
+The v2 contract API exposes storageLayout, compilation, sources, sourceIds, proxyResolution and other artifacts. storageLayout.storage gives declarations with slot, offset, type, label and astId. storageLayout.types gives byte sizes, encodings, mapping key/value types, array bases and struct members. This supplies structure; RPC supplies values.
+
+Start with a selective request:
+GET https://sourcify.dev/server/v2/contract/{chainId}/{address}?fields=storageLayout,compilation,proxyResolution
+Fetch sources/AST/standard input separately when a fallback actually needs them. Preserve chain/address/runtime match validation. Do not request fields=all for every lookup. v1 has been turned off; use v2.
+
+Live checks, with responses saved under evidence/:
+- UNI, chain 1, 0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984: runtime match, solc 0.5.16, 9 top-level declarations, 12 types.
+- Uniswap V4 PoolManager, chain 1, 0x000000000004444c5dc75cB358380D2e3dE08A90: runtime match, solc 0.8.26, 7 declarations, 24 types.
+- DAI, chain 1, 0x6B175474E89094C44Da98b954EedeAC495271d0F: exact runtime match, solc 0.5.12, storageLayout null.
+
+Do not equate null layout with empty contract storage. Exact-version recompilation only helps if that compiler can emit the required artifact. Legacy compilers may need a separate validated source-layout extractor; raw mode is the honest initial fallback. Constants and immutables are not persistent storage variables. Assembly roots, diamond storage and ERC-7201 namespaces require additional treatment; the ordinary compiler layout must not be presented as complete coverage of them.
+
+API and layout sources:
+https://docs.sourcify.dev/docs/api/
+https://sourcify.dev/server/api-docs/swagger.json
+https://docs.sourcify.dev/docs/repository/sourcify-database/
+https://docs.soliditylang.org/en/latest/internals/layout_in_storage.html
+
+EXISTING REPOSITORY PARTS TO REUSE
+app/storage-slots/page.tsx
+  Raw, mapping, array and range lookup; EIP-1967 and ERC-7201 presets; value formatting and address enrichment. Reuse concepts, not its formulas wholesale: the current mapping helper encodes uint256 keys and the array helper assumes one full slot per element. Those do not implement general typed storage access. Its range fetching is not an inventory of all used storage.
+lib/storageSlots.ts
+  Existing EIP-1967 and ERC-7201 root derivation and slot normalization.
+components/fnParams/inputs/* and components/fnParams/Renderer.tsx
+  Typed controls for mapping keys and navigable access paths. Build key inputs from storage types; ABI metadata alone does not describe private storage.
+components/decodedParams/ParamValue.tsx, CalldataTree.tsx and components/tree/TreeBranchHeader.tsx
+  Typed leaf rendering and tree interaction. A storage tree needs a dedicated location/value model; adapt decoded leaves only after storage decoding.
+components/fnParams/HistoricalQuery.tsx and lib/historicalQuery.ts
+  Block/date selection and historical block resolution. This is snapshot selection, not a variable-history index.
+lib/contractMetadata.ts, lib/contractMetadataCache.ts
+  Existing verified metadata lookup, identity checks, provenance and caching patterns. The current metadata API requests only abi,sources,compilation from Sourcify and converts the result into an explorer-style record; it does not expose storageLayout or preserve the full compiler input for this purpose.
+lib/solidity/verifiedContractServer.ts, lib/verification/providers.ts, lib/solidity/verifiedContract.ts
+  Verified source retrieval and compiler-workspace reconstruction for controlled fallback compilation.
+lib/solidity/settings.ts and app/solidity/compiler/useSolidityCompiler.ts
+  Standard JSON construction, exact compiler worker and cache. Required outputs currently include ABI and bytecode, not storageLayout. The simplified compileResult drops layout fields. Extend the artifact path or read retained raw worker output; avoid turning on heavy compilation everywhere.
+lib/tracer/* and components/tracer/*
+  Fetching, decoding, tree, inspector, cancellation and bounds. Current fetching/hosted route fixes the request to callTracer and normalizes calls/logs, so it cannot directly deliver storage writes or hash preimages. Add a separate storage evidence model/transport with explicit capabilities.
+lib/tracer/codeAddress.ts
+  Useful existing delegate-forwarding logic. A storage decoder still needs full storage-owner versus executed-code context; the same-input forwarding heuristic is not a general proxy/storage resolver.
+components/NetworkSelect.tsx, lib/publicClient.ts, lib/customChains/*, components/CustomRpcRecovery.tsx
+  Shared endpoint resolution and recovery. Preserve direct browser reads for saved RPCs and no implicit public fallback.
+
+ARCHITECTURE PROPOSAL
+1. Layout resolver: normalized declarations/types/scopes, source and confidence; Sourcify -> exact verified source recompilation where supported -> manual layout import -> raw fallback. Namespace augmentation is a separate declared stage.
+2. Access planner: translate variable/member/key/index paths to uint256 slot addresses and byte spans. Deduplicate slots before reads. Keep slot arithmetic as bigint.
+3. Read session: resolve latest once, bind the session to a block hash/number and endpoint identity, then perform bounded concurrent eth_getStorageAt reads. JSON-RPC batching can reduce overhead; ordinary Multicall cannot read another contract's private SLOAD state. Use block-hash pinning where supported; otherwise detect reorgs around number-pinned reads.
+4. Storage decoder: explicit storage encodings, returning raw bytes, typed values, byte offsets, physical locations and provenance. ABI decoding is not a substitute for storage decoding.
+5. Presentation: map/table/raw share a selected access path. Read only expanded/visible branches, page arrays, bound string bytes, and retain exact raw data. Show unknown/unavailable independently from zero.
+6. Trace enrichment: authoritative committed diff first; add ordered attempts/preimages separately. Join evidence to variable paths only when supported by layout and derivation evidence.
+7. Optional indexer: reorg-aware checkpoints and per-contract backfill; physical slot changes and transaction references; observed hash preimages/key candidates with provenance. Expose coverage boundaries and progress.
+
+CORRECTNESS REQUIREMENTS
+- Solidity packing uses offsets from the least-significant side; preserve fixed-bytes ordering and sign-extend signed integers correctly.
+- Mapping derivation depends on key type. string/bytes keys use their special unpadded representation; do not generalize the uint256 helper to all keys. Recurse nested mapping hashes.
+- Pack array elements according to element size; handle dynamic arrays of dynamic arrays and arrays of multi-slot structs.
+- Handle short/long bytes and strings at the 31/32-byte boundary with bounded lazy reads.
+- Enums, contract types and user-defined value types need appropriate interpretation and type provenance. Unsupported formats remain raw.
+- Namespaced/assembly storage: recognize supported ERC-7201 and explicit roots; do not claim arbitrary assembly storage is fully discoverable from solc output.
+- Proxy resolution occurs at the selected block. Read storage at the proxy; fetch layout for executed implementation. Beacon and minimal proxies need their own adapters; diamonds/multiple code scopes and EIP-7702 should be explicit support milestones. Intra-transaction upgrades require executed-frame evidence, not the block's final implementation.
+- Cache immutable layouts by validated code/compiler identity; resolve proxy pointers per selected state. Cache values by chain, endpoint identity, storage address and block hash so a saved fork cannot collide with public-chain values.
+- Block A/B comparisons show endpoint differences, not every intervening write. Equal endpoint values do not prove no activity. Exact pre/post transaction state cannot generally be obtained by comparing block N-1 and N.
+- Trace evidence must distinguish attempted/reverted/restored writes from final committed changes. Handle prestate diff omissions for zero/cleared slots explicitly. Hash observations establish observed keys, not every mapping key ever used.
+- Persistent slot reads cannot recover transaction-scoped transient storage; TLOAD/TSTORE belong to trace evidence.
+- Network availability is per capability: current reads, archive reads, diff tracing and opcode/custom tracing. Existing callTracer support does not imply the others.
+
+BOOKMARK ASSESSMENT
+wavey article: useful explanation of packed/dynamic storage, preimages and delegate context. Use the newer repository as the implementation reference; the article predates the native RPC architecture.
+https://wavey.info/posts/2025/reverse-engineering-evm-storage/
+
+wavey X bookmark: relevant to trace performance. The attached image is a two-replay versus one-replay architecture diagram, not a UI screenshot. The 16x figure is the author's claim, not an ETH.sh benchmark.
+https://x.com/wavey0x/status/2082494257437257906
+
+SlotScan code: strongest additional reference found. Inspect compiled_layout.py, storage_rules.py, namespace_storage.py, tracer/journal.py, tracer/preimage_resolver.py, tracer/slot_resolver.py and reth-slotscan/. The current project uses a Python backend, SQLite caches and a custom Reth binary; transplanting it wholesale would introduce a separate runtime and node dependency. Study the algorithms and fixture cases, then implement within ETH.sh's shared architecture. GitHub returned no license metadata and no obvious license file was present in the inspected tree; do not assume copying permission.
+https://github.com/wavey0x/slotscan
+
+Sourcify repo: useful verified data provider and layout reference. Its own layout screenshot directs non-default allocations to evm-storage.codes, reinforcing the need for namespace handling.
+https://repo.sourcify.dev/
+
+evm-storage.codes: useful for layout graphics, source compilation, OpenZeppelin upgrades-core extraction, namespaced compilation and layout compatibility. Inspected api/extract_storage_layout.js, api/get_namespaced_input.js and src/components/StorageVisualizer.tsx. It is primarily a layout/upgrade-analysis tool, not a replacement for a live state/history index. The README states MIT but the inspected tree did not contain a LICENSE file; confirm licensing before copying substantial code.
+https://github.com/GianfrancoBazzani/evm-storage.codes
+
+Original evm.storage inference engine: smlxl/storage-layout-extractor now redirects to duneanalytics/storage-layout-extractor. Rust symbolic inference returns approximate layouts. Announcement identifies AGPL licensing. Optional later work, not necessary for the verified-contract inspector; evaluate modern opcode/compiler support before adopting.
+https://github.com/duneanalytics/storage-layout-extractor
+
+DELIVERY SEQUENCE
+A. Core inspector: layout provider + raw fallback + storage decoder + proxy-aware reads + map/table/raw + typed mapping keys + paged arrays + historical snapshots + share/export. Support boundaries visible. No indexing service.
+B. Transaction integration: committed slot diffs linked from trace.eth.sh; later add bounded preimages/ordered writes. Reuse trace presentation and typed values without treating callTracer as storage evidence.
+C. Indexed history/discovery: choose a provider or operate a durable indexer/node pipeline, start with selected contracts/chains, expose incomplete coverage. Add unverified inference and simulation only as deliberate scope expansions.
+
+NEW-PAGE REPOSITORY REQUIREMENTS
+Add /storage with nearest layout metadata and a page-specific /api/og/storage route used for Open Graph and Twitter. Register storage.eth.sh in subdomains.js and tool/navigation discovery; define a migration/redirect policy for existing storage-slots links. Keep /_storage (cross-subdomain persistence hub) untouched. Follow _docs/networks.md, centralized network definitions, independent selection and saved-RPC policy. Use .nvmrc before build/development commands.
+
+VALIDATION FOR IMPLEMENTATION
+Focused fixtures should cover packed address+bool+int fields, signed/fixed bytes, nested mappings with address/bytes/string keys, packed and nested arrays, structs, string/bytes lengths 0/31/32/33, namespace roots, custom layout bases and historical proxy upgrades. Differential checks against Solidity/Foundry-generated known values are more meaningful than round-tripping the decoder against itself. Add stale-result cancellation, fork-cache isolation, provider errors and bounded-read tests. Trace tests need nested rollback, repeated/no-op/restored writes, zero/clear diff omissions, delegate ownership and intra-transaction upgrades. Render QA should cover map/table selection, packed segments, drilldown, loading/empty/error/mobile states. Run affected suites and typecheck; shared network changes additionally require pnpm test:networks.
+
+Verification boundary: repository inspection, published image inspection and three live Sourcify API lookups completed. No ETH.sh storage implementation, archive-RPC capability test, custom-tracer benchmark or deployment was performed.

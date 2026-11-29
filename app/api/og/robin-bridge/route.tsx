@@ -1,10 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
-export const alt =
-  "Bridge Base tokens to Robinhood Chain and add ETH liquidity";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+const size = { width: 1200, height: 630 };
 
 const BAYER_4 = [
   [0, 8, 2, 10],

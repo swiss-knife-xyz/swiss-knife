@@ -1,0 +1,51 @@
+{
+  "storageLayout": null,
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.5.12+commit.7709ece9",
+    "compilerSettings": {
+      "libraries": {},
+      "optimizer": {
+        "runs": 200,
+        "enabled": false
+      },
+      "evmVersion": "petersburg",
+      "remappings": [
+        "ds-auth/=/nix/store/nwgskr0kch30dd2yjiy731iy4hfmi8in-ds-auth/dapp/ds-auth/src/",
+        "ds-chief/=/nix/store/85qzla6ym5hxy1b1a6my4n8ffgqdr9sb-ds-chief/dapp/ds-chief/src/",
+        "ds-exec/=/nix/store/ykrggr50mrhg3pgzz0l2g47m4b3djapx-ds-exec/dapp/ds-exec/src/",
+        "ds-guard/=/nix/store/1g6xn3mj7cc6rxgha0qfnh6ifs7rk1x9-ds-guard/dapp/ds-guard/src/",
+        "ds-math/=/nix/store/m12vr64khc149f799ibydd1yh80qzijs-ds-math/dapp/ds-math/src/",
+        "ds-note/=/nix/store/94a2kir6iswqw9dry31w7ch3xv3wkvk8-ds-note/dapp/ds-note/src/",
+        "ds-pause/=/nix/store/isjn575xl77f3k9iynqc2pfljipxsvcd-ds-pause/dapp/ds-pause/src/",
+        "ds-proxy/=/nix/store/dnadvbbqq1hpqy1k3zhvsgrrzwnyj3js-ds-proxy/dapp/ds-proxy/src/",
+        "ds-roles/=/nix/store/kyzgp1dpm8v6yzi9wqba4sfx39kxxrpq-ds-roles/dapp/ds-roles/src/",
+        "ds-spell/=/nix/store/9z0hh91kywf5gpjqnz99zz6prv67ka5b-ds-spell/dapp/ds-spell/src/",
+        "ds-stop/=/nix/store/l99xmhgy0jgjvbqgjirlygccjh2ks129-ds-stop/dapp/ds-stop/src/",
+        "ds-test/=/nix/store/yvs32lqwwl6x9hjsc85anf3vvpb8qfzw-ds-test/dapp/ds-test/src/",
+        "ds-thing/=/nix/store/rzr443n5y82qkh28k7vd73fky5na3yii-ds-thing/dapp/ds-thing/src/",
+        "ds-token/=/nix/store/kh4yb733mgjr6ax9xi4lk3wn4384rlfa-ds-token/dapp/ds-token/src/",
+        "ds-value/=/nix/store/5vrq1r3aqxn0ga56vp8hg9jqqni970s0-ds-value/dapp/ds-value/src/",
+        "ds-weth/=/nix/store/iiigzjf01s3crsqaxk6fady5pzdlxrm9-ds-weth/dapp/ds-weth/src/",
+        "dss/=/nix/store/w5qm70gq7qwa3087hknnddpy3acn8fnp-dss/dapp/dss/src/",
+        "erc20/=/nix/store/dr9n3bh8rbc6wfjbnqda7rv3j4ma0f9a-erc20/dapp/erc20/src/",
+        "esm/=/nix/store/79vrckhyyf4fim2qbl8mcsswg7cf0xhi-esm/dapp/esm/src/"
+      ]
+    },
+    "name": "Dai",
+    "fullyQualifiedName": "/nix/store/w5qm70gq7qwa3087hknnddpy3acn8fnp-dss/dapp/dss/src/dai.sol:Dai"
+  },
+  "proxyResolution": {
+    "isProxy": false,
+    "proxyType": null,
+    "implementations": []
+  },
+  "matchId": "1241861",
+  "creationMatch": "exact_match",
+  "runtimeMatch": "exact_match",
+  "verifiedAt": "2026-10-08T13:01:31Z",
+  "match": "exact_match",
+  "chainId": "1",
+  "address": "0x6B175474E89094C44Da98b954EedeAC495271d0F"
+}

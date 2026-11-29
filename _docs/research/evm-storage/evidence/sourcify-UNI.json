@@ -1,0 +1,200 @@
+{
+  "storageLayout": {
+    "types": {
+      "t_uint32": {
+        "label": "uint32",
+        "encoding": "inplace",
+        "numberOfBytes": "4"
+      },
+      "t_uint96": {
+        "label": "uint96",
+        "encoding": "inplace",
+        "numberOfBytes": "12"
+      },
+      "t_address": {
+        "label": "address",
+        "encoding": "inplace",
+        "numberOfBytes": "20"
+      },
+      "t_uint256": {
+        "label": "uint256",
+        "encoding": "inplace",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_address,t_uint32)": {
+        "key": "t_address",
+        "label": "mapping(address => uint32)",
+        "value": "t_uint32",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_address,t_uint96)": {
+        "key": "t_address",
+        "label": "mapping(address => uint96)",
+        "value": "t_uint96",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_address,t_address)": {
+        "key": "t_address",
+        "label": "mapping(address => address)",
+        "value": "t_address",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_address,t_uint256)": {
+        "key": "t_address",
+        "label": "mapping(address => uint256)",
+        "value": "t_uint256",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_struct(Checkpoint)293_storage": {
+        "label": "struct Uni.Checkpoint",
+        "members": [
+          {
+            "slot": "0",
+            "type": "t_uint32",
+            "astId": 290,
+            "label": "fromBlock",
+            "offset": 0,
+            "contract": "Uni.sol:Uni"
+          },
+          {
+            "slot": "0",
+            "type": "t_uint96",
+            "astId": 292,
+            "label": "votes",
+            "offset": 4,
+            "contract": "Uni.sol:Uni"
+          }
+        ],
+        "encoding": "inplace",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_address,t_mapping(t_address,t_uint96))": {
+        "key": "t_address",
+        "label": "mapping(address => mapping(address => uint96))",
+        "value": "t_mapping(t_address,t_uint96)",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_uint32,t_struct(Checkpoint)293_storage)": {
+        "key": "t_uint32",
+        "label": "mapping(uint32 => struct Uni.Checkpoint)",
+        "value": "t_struct(Checkpoint)293_storage",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_address,t_mapping(t_uint32,t_struct(Checkpoint)293_storage))": {
+        "key": "t_address",
+        "label": "mapping(address => mapping(uint32 => struct Uni.Checkpoint))",
+        "value": "t_mapping(t_uint32,t_struct(Checkpoint)293_storage)",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      }
+    },
+    "storage": [
+      {
+        "slot": "0",
+        "type": "t_uint256",
+        "astId": 262,
+        "label": "totalSupply",
+        "offset": 0,
+        "contract": "Uni.sol:Uni"
+      },
+      {
+        "slot": "1",
+        "type": "t_address",
+        "astId": 264,
+        "label": "minter",
+        "offset": 0,
+        "contract": "Uni.sol:Uni"
+      },
+      {
+        "slot": "2",
+        "type": "t_uint256",
+        "astId": 266,
+        "label": "mintingAllowedAfter",
+        "offset": 0,
+        "contract": "Uni.sol:Uni"
+      },
+      {
+        "slot": "3",
+        "type": "t_mapping(t_address,t_mapping(t_address,t_uint96))",
+        "astId": 280,
+        "label": "allowances",
+        "offset": 0,
+        "contract": "Uni.sol:Uni"
+      },
+      {
+        "slot": "4",
+        "type": "t_mapping(t_address,t_uint96)",
+        "astId": 284,
+        "label": "balances",
+        "offset": 0,
+        "contract": "Uni.sol:Uni"
+      },
+      {
+        "slot": "5",
+        "type": "t_mapping(t_address,t_address)",
+        "astId": 288,
+        "label": "delegates",
+        "offset": 0,
+        "contract": "Uni.sol:Uni"
+      },
+      {
+        "slot": "6",
+        "type": "t_mapping(t_address,t_mapping(t_uint32,t_struct(Checkpoint)293_storage))",
+        "astId": 299,
+        "label": "checkpoints",
+        "offset": 0,
+        "contract": "Uni.sol:Uni"
+      },
+      {
+        "slot": "7",
+        "type": "t_mapping(t_address,t_uint32)",
+        "astId": 303,
+        "label": "numCheckpoints",
+        "offset": 0,
+        "contract": "Uni.sol:Uni"
+      },
+      {
+        "slot": "8",
+        "type": "t_mapping(t_address,t_uint256)",
+        "astId": 322,
+        "label": "nonces",
+        "offset": 0,
+        "contract": "Uni.sol:Uni"
+      }
+    ]
+  },
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.5.16+commit.9c3226ce",
+    "compilerSettings": {
+      "libraries": {},
+      "optimizer": {
+        "runs": 999999,
+        "enabled": true
+      },
+      "evmVersion": "istanbul",
+      "remappings": []
+    },
+    "name": "Uni",
+    "fullyQualifiedName": "Uni.sol:Uni"
+  },
+  "proxyResolution": {
+    "isProxy": false,
+    "proxyType": null,
+    "implementations": []
+  },
+  "matchId": "721474",
+  "creationMatch": "match",
+  "runtimeMatch": "match",
+  "verifiedAt": "2024-08-08T11:51:39Z",
+  "match": "match",
+  "chainId": "1",
+  "address": "0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984"
+}

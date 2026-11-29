@@ -1,5 +1,42 @@
 # DESIGN.md - ETH.sh Orgs Directory
 
+## Storage explorer
+
+- Artifact: technical data tool for inspecting contract state. Direction: compact,
+  precise, familiar and inspectable; essence: readable physical storage.
+- Preserve the existing ETH.sh body/mono typography, semantic theme palette,
+  4px spacing rhythm, small/md radii and defined borders. No new font or palette.
+- The signature interaction is a 32-byte ruler with selectable packed segments,
+  linked to named table rows and exact raw values. Selection and expansion remain
+  independent. Dense data stays left aligned; slot/address values use mono type.
+- Use existing shared typed inputs and decoded-value controls. Small map segments
+  have complete accessible names and focusable buttons; the table offers a text
+  alternative. Mobile maps scroll inside their own region.
+- Home follows the tracer: centered title/icon, a 1040px input card, compact tabs
+  and an address/hash + 210px network + blue action row. Snapshot settings live
+  behind a gear, with an active block/date label. Results retain the wider canvas.
+- Contract and Transaction inputs live in separate tabs, each with its own network
+  selection. Reuse the shared explorer URL parsers and expose canonical share URLs.
+- Show values, paths and before/after data before explanations. Remove taglines
+  and repeated instructions; keep provenance/status labels brief and put detailed
+  layout, trace and comparison notes in disclosures.
+- Loading, unavailable layout, partial reads and valid zero values are distinct.
+  Preserve raw access when metadata is unavailable. No decorative motion.
+- Transaction results use a summary and changes grouped by contract. Before/after
+  values sit side by side on desktop and stack on mobile, with format controls
+  and inline slot decoding. Zero uses the other side's detected format.
+- Transaction loading shows a skeleton matching the result layout and scrolls
+  results into view. Trace notes, export and ordered writes live
+  under Advanced settings.
+- Expanding a transaction slot automatically decodes it behind a skeleton. Show
+  field names, types and values; keep code contexts, provenance and notes under
+  Storage details. Reuse verified layouts from the local browser cache, keyed
+  by chain, address and runtime hash; never reuse transaction values as metadata.
+- Local audit (2026-11-28): production-mode Map/Table/Raw, keyboard packed-field
+  selection, nested mapping paths, scope switching, snapshot sharing/import and
+  390px mobile layout checked. See `_docs/storage-explorer-acceptance.md` for
+  evidence boundaries; deployment remains separate.
+
 ## Shared function scroll anchoring
 
 - Shared and imported calls reveal the target function below its sticky toolbar.

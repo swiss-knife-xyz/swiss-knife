@@ -9,6 +9,7 @@ ROADMAP.md
 
 # testing
 /coverage
+/.storage-index/
 
 # next.js
 /.next/

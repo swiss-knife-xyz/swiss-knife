@@ -53,6 +53,7 @@ const TraceCallTree = dynamic(() =>
 const TraceCallDetails = dynamic(
   () => import("@/components/tracer/TraceCallDetails")
 );
+const StorageTransaction = dynamic(() => import("@/components/storage/StorageTransaction").then(m => m.StorageTransaction));
 type Result = { document: TraceDocument; source: string; sequence: number; snapshot?: TraceExampleSnapshot };
 
 export default function TracerPage() {
@@ -193,7 +194,8 @@ export default function TracerPage() {
     const params = new URLSearchParams(query);
     const tx = params.get("tx") ?? "";
     const chain = params.get("chainId");
-    const network = chain === null ? 1 : Number(chain);
+    const detected = parseTransactionExplorerUrl(tx);
+    const network = chain === null ? (detected?.chainId ?? 1) : Number(chain);
     clear();
     setHash(tx);
     if (
@@ -205,7 +207,7 @@ export default function TracerPage() {
       return;
     }
     setChainId(network);
-    if (tx) void fetchTrace(tx, network);
+    if (tx && (chain !== null || detected)) void fetchTrace(tx, network);
   }, [query, clear, fetchTrace]);
   function importJson(text: string) {
     clear();
@@ -655,6 +657,9 @@ export default function TracerPage() {
             </Box>
           </Box>
         </Box>
+        {result.document.chainId && result.document.transactionHash && !result.snapshot && (
+          <StorageTransaction key={result.sequence} chainId={result.document.chainId} transactionHash={result.document.transactionHash} />
+        )}
         </ExampleSnapshotContext.Provider>
       ) : null}
     </Box>

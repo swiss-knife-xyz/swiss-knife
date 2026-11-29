@@ -390,6 +390,11 @@ export const chainIdToCustomRpcUrl: Record<number, string | undefined> = {
 
 // Fixed Alchemy network identifiers for server-owned tracing, never user RPC URLs.
 // https://www.alchemy.com/docs/reference/node-supported-chains
+// prestateTracer diffMode was probed independently of callTracer on 2026-11-28.
+// Saved RPCs are attempted directly regardless of this hosted-only capability list.
+export const alchemyStorageTraceNetworks: Readonly<Partial<Record<number, string>>> = Object.freeze({
+  [mainnet.id]: "eth-mainnet",
+});
 export const alchemyTraceNetworks: Readonly<Partial<Record<number, string>>> = Object.freeze({
   [mainnet.id]: "eth-mainnet",
   [sepolia.id]: "eth-sepolia",

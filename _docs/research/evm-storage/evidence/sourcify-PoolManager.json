@@ -1,0 +1,368 @@
+{
+  "storageLayout": {
+    "types": {
+      "t_bool": {
+        "label": "bool",
+        "encoding": "inplace",
+        "numberOfBytes": "1"
+      },
+      "t_int16": {
+        "label": "int16",
+        "encoding": "inplace",
+        "numberOfBytes": "2"
+      },
+      "t_int24": {
+        "label": "int24",
+        "encoding": "inplace",
+        "numberOfBytes": "3"
+      },
+      "t_int128": {
+        "label": "int128",
+        "encoding": "inplace",
+        "numberOfBytes": "16"
+      },
+      "t_address": {
+        "label": "address",
+        "encoding": "inplace",
+        "numberOfBytes": "20"
+      },
+      "t_bytes32": {
+        "label": "bytes32",
+        "encoding": "inplace",
+        "numberOfBytes": "32"
+      },
+      "t_uint128": {
+        "label": "uint128",
+        "encoding": "inplace",
+        "numberOfBytes": "16"
+      },
+      "t_uint256": {
+        "label": "uint256",
+        "encoding": "inplace",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_address,t_bool)": {
+        "key": "t_address",
+        "label": "mapping(address => bool)",
+        "value": "t_bool",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_struct(State)4824_storage": {
+        "label": "struct Pool.State",
+        "members": [
+          {
+            "slot": "0",
+            "type": "t_userDefinedValueType(Slot0)8906",
+            "astId": 4803,
+            "label": "slot0",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "1",
+            "type": "t_uint256",
+            "astId": 4805,
+            "label": "feeGrowthGlobal0X128",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "2",
+            "type": "t_uint256",
+            "astId": 4807,
+            "label": "feeGrowthGlobal1X128",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "3",
+            "type": "t_uint128",
+            "astId": 4809,
+            "label": "liquidity",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "4",
+            "type": "t_mapping(t_int24,t_struct(TickInfo)4799_storage)",
+            "astId": 4814,
+            "label": "ticks",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "5",
+            "type": "t_mapping(t_int16,t_uint256)",
+            "astId": 4818,
+            "label": "tickBitmap",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "6",
+            "type": "t_mapping(t_bytes32,t_struct(State)6387_storage)",
+            "astId": 4823,
+            "label": "positions",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          }
+        ],
+        "encoding": "inplace",
+        "numberOfBytes": "224"
+      },
+      "t_struct(State)6387_storage": {
+        "label": "struct Position.State",
+        "members": [
+          {
+            "slot": "0",
+            "type": "t_uint128",
+            "astId": 6382,
+            "label": "liquidity",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "1",
+            "type": "t_uint256",
+            "astId": 6384,
+            "label": "feeGrowthInside0LastX128",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "2",
+            "type": "t_uint256",
+            "astId": 6386,
+            "label": "feeGrowthInside1LastX128",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          }
+        ],
+        "encoding": "inplace",
+        "numberOfBytes": "96"
+      },
+      "t_mapping(t_int16,t_uint256)": {
+        "key": "t_int16",
+        "label": "mapping(int16 => uint256)",
+        "value": "t_uint256",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_uint256,t_uint256)": {
+        "key": "t_uint256",
+        "label": "mapping(uint256 => uint256)",
+        "value": "t_uint256",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_struct(TickInfo)4799_storage": {
+        "label": "struct Pool.TickInfo",
+        "members": [
+          {
+            "slot": "0",
+            "type": "t_uint128",
+            "astId": 4792,
+            "label": "liquidityGross",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "0",
+            "type": "t_int128",
+            "astId": 4794,
+            "label": "liquidityNet",
+            "offset": 16,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "1",
+            "type": "t_uint256",
+            "astId": 4796,
+            "label": "feeGrowthOutside0X128",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          },
+          {
+            "slot": "2",
+            "type": "t_uint256",
+            "astId": 4798,
+            "label": "feeGrowthOutside1X128",
+            "offset": 0,
+            "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+          }
+        ],
+        "encoding": "inplace",
+        "numberOfBytes": "96"
+      },
+      "t_userDefinedValueType(Slot0)8906": {
+        "label": "Slot0",
+        "encoding": "inplace",
+        "numberOfBytes": "32"
+      },
+      "t_userDefinedValueType(PoolId)8856": {
+        "label": "PoolId",
+        "encoding": "inplace",
+        "numberOfBytes": "32"
+      },
+      "t_userDefinedValueType(Currency)8556": {
+        "label": "Currency",
+        "encoding": "inplace",
+        "numberOfBytes": "20"
+      },
+      "t_mapping(t_address,t_mapping(t_address,t_bool))": {
+        "key": "t_address",
+        "label": "mapping(address => mapping(address => bool))",
+        "value": "t_mapping(t_address,t_bool)",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_bytes32,t_struct(State)6387_storage)": {
+        "key": "t_bytes32",
+        "label": "mapping(bytes32 => struct Position.State)",
+        "value": "t_struct(State)6387_storage",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_int24,t_struct(TickInfo)4799_storage)": {
+        "key": "t_int24",
+        "label": "mapping(int24 => struct Pool.TickInfo)",
+        "value": "t_struct(TickInfo)4799_storage",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_address,t_mapping(t_uint256,t_uint256))": {
+        "key": "t_address",
+        "label": "mapping(address => mapping(uint256 => uint256))",
+        "value": "t_mapping(t_uint256,t_uint256)",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_userDefinedValueType(Currency)8556,t_uint256)": {
+        "key": "t_userDefinedValueType(Currency)8556",
+        "label": "mapping(Currency => uint256)",
+        "value": "t_uint256",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_address,t_mapping(t_address,t_mapping(t_uint256,t_uint256)))": {
+        "key": "t_address",
+        "label": "mapping(address => mapping(address => mapping(uint256 => uint256)))",
+        "value": "t_mapping(t_address,t_mapping(t_uint256,t_uint256))",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      },
+      "t_mapping(t_userDefinedValueType(PoolId)8856,t_struct(State)4824_storage)": {
+        "key": "t_userDefinedValueType(PoolId)8856",
+        "label": "mapping(PoolId => struct Pool.State)",
+        "value": "t_struct(State)4824_storage",
+        "encoding": "mapping",
+        "numberOfBytes": "32"
+      }
+    },
+    "storage": [
+      {
+        "slot": "0",
+        "type": "t_address",
+        "astId": 10,
+        "label": "owner",
+        "offset": 0,
+        "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+      },
+      {
+        "slot": "1",
+        "type": "t_mapping(t_userDefinedValueType(Currency)8556,t_uint256)",
+        "astId": 1811,
+        "label": "protocolFeesAccrued",
+        "offset": 0,
+        "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+      },
+      {
+        "slot": "2",
+        "type": "t_address",
+        "astId": 1814,
+        "label": "protocolFeeController",
+        "offset": 0,
+        "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+      },
+      {
+        "slot": "3",
+        "type": "t_mapping(t_address,t_mapping(t_address,t_bool))",
+        "astId": 72,
+        "label": "isOperator",
+        "offset": 0,
+        "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+      },
+      {
+        "slot": "4",
+        "type": "t_mapping(t_address,t_mapping(t_uint256,t_uint256))",
+        "astId": 78,
+        "label": "balanceOf",
+        "offset": 0,
+        "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+      },
+      {
+        "slot": "5",
+        "type": "t_mapping(t_address,t_mapping(t_address,t_mapping(t_uint256,t_uint256)))",
+        "astId": 86,
+        "label": "allowance",
+        "offset": 0,
+        "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+      },
+      {
+        "slot": "6",
+        "type": "t_mapping(t_userDefinedValueType(PoolId)8856,t_struct(State)4824_storage)",
+        "astId": 657,
+        "label": "_pools",
+        "offset": 0,
+        "contract": "lib/v4-core/src/PoolManager.sol:PoolManager"
+      }
+    ]
+  },
+  "compilation": {
+    "language": "Solidity",
+    "compiler": "solc",
+    "compilerVersion": "0.8.26+commit.8a97fa7a",
+    "compilerSettings": {
+      "viaIR": true,
+      "metadata": {
+        "bytecodeHash": "none"
+      },
+      "libraries": {},
+      "optimizer": {
+        "runs": 44444444,
+        "enabled": true
+      },
+      "evmVersion": "cancun",
+      "remappings": [
+        ":@ensdomains/=lib/v4-core/node_modules/@ensdomains/",
+        ":@openzeppelin/=lib/v4-core/lib/openzeppelin-contracts/",
+        ":@openzeppelin/contracts/=lib/v4-core/lib/openzeppelin-contracts/contracts/",
+        ":@uniswap/v4-core/=lib/v4-core/",
+        ":ds-test/=lib/v4-core/lib/forge-std/lib/ds-test/src/",
+        ":erc4626-tests/=lib/v4-core/lib/openzeppelin-contracts/lib/erc4626-tests/",
+        ":forge-gas-snapshot/=lib/forge-gas-snapshot/src/",
+        ":forge-std/=lib/v4-core/lib/forge-std/src/",
+        ":hardhat/=lib/v4-core/node_modules/hardhat/",
+        ":openzeppelin-contracts/=lib/v4-core/lib/openzeppelin-contracts/",
+        ":permit2/=lib/permit2/",
+        ":solmate/=lib/v4-core/lib/solmate/",
+        ":v4-core/=lib/v4-core/src/"
+      ]
+    },
+    "name": "PoolManager",
+    "fullyQualifiedName": "lib/v4-core/src/PoolManager.sol:PoolManager"
+  },
+  "proxyResolution": {
+    "isProxy": false,
+    "proxyType": null,
+    "implementations": []
+  },
+  "matchId": "6376919",
+  "creationMatch": "match",
+  "runtimeMatch": "match",
+  "verifiedAt": "2025-05-22T08:41:50Z",
+  "match": "match",
+  "chainId": "1",
+  "address": "0x000000000004444c5dc75cB358380D2e3dE08A90"
+}

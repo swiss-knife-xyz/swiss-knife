@@ -15,23 +15,15 @@ import {
   IconButton,
   Tooltip,
 } from "@chakra-ui/react";
-import {
-  resolveAddressToName,
-  getNameAvatar,
-  getPath,
-  fetchContractAbi,
-} from "@/utils";
-import { fetchAddressLabels } from "@/utils/addressLabels";
+import { resolveAddressToName, getNameAvatar, getPath } from "@/utils";
+import { resolveAddressDisplayLabels } from "@/lib/addressDisplayLabels";
 import { CopyToClipboard } from "@/components/CopyToClipboard";
 import subdomains from "@/subdomains";
 import { ExternalLinkIcon, EditIcon, AddIcon } from "@chakra-ui/icons";
 import { BookOpen } from "lucide-react";
 import { motion } from "framer-motion";
-import { Address } from "viem";
-import { erc20Abi } from "viem";
 import { useAddressBook } from "@/hooks/useAddressBook";
 import { AddressLabelModal } from "@/components/AddressBook";
-import { getPublicClient } from "@/lib/publicClient";
 import { ContractAddressLink } from "@/components/ContractTabs";
 import { decodedValueFieldProps } from "./paramStyles";
 
@@ -152,32 +144,7 @@ const AddressParamContent = ({
     if (!resolveMetadata || example || address === skeletonAddress) return;
     let cancelled = false;
 
-    const fetchLabels = async (): Promise<string[]> => {
-      try {
-        if (!chainId) throw new Error("Chain ID not provided");
-        const client = getPublicClient(chainId);
-        await client.getBytecode({ address: address as Address });
-        if (cancelled) return [];
-
-        // Reuse the existing token symbol / verified contract name lookup.
-        try {
-          const symbol = await client.readContract({
-            address: address as Address,
-            abi: erc20Abi,
-            functionName: "symbol",
-          });
-          return symbol ? [symbol] : [];
-        } catch {
-          if (cancelled) return [];
-          const fetchedAbi = await fetchContractAbi({ address, chainId });
-          return fetchedAbi?.name ? [fetchedAbi.name] : [];
-        }
-      } catch {
-        return cancelled ? [] : fetchAddressLabels(address, chainId);
-      }
-    };
-
-    fetchLabels()
+    resolveAddressDisplayLabels(address, chainId, () => cancelled)
       .then((labels) => {
         if (!cancelled) setLabelResult({ address, chainId, labels });
       })

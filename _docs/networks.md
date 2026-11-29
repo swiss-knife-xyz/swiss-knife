@@ -88,6 +88,12 @@ services with provider-specific availability, historical-state and rate limits.
 
 ### Hosted transaction tracing
 
+Storage diffs have their own `alchemyStorageTraceNetworks` capability list in the
+same registry. `POST /api/storage/trace` uses fixed `prestateTracer` diffMode and
+receipt/block identity checks. Only mainnet has been independently probed so far;
+the wider callTracer list does not establish diff support. Saved endpoints remain
+direct browser requests without hosted fallback. See `_docs/storage-explorer.md`.
+
 `alchemyTraceNetworks` in `data/networks.ts` is the explicit Alchemy host allowlist.
 `preferAlchemyTrace` identifies networks whose public endpoints failed the tracing
 audit or omitted logs. Their traces use `POST /api/trace` first; other mapped

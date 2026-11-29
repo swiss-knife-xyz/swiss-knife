@@ -25,6 +25,8 @@ import {
   Binary,
   CornerDownLeft,
   Clock,
+  Database,
+  GitBranch,
   FileCode2,
   Hash,
   Search,
@@ -39,8 +41,12 @@ import { getPath, resolveNameToAddress } from "@/utils";
 import { isAddress, zeroAddress } from "viem";
 import subdomains from "@/subdomains";
 import styles from "./Omnibox.module.css";
+import {
+  parseTransactionExplorerUrl,
+  parseContractAddressInput,
+} from "@/lib/contractExplorerInput";
 
-function destinations(input: OmniboxInput) {
+function destinations(input: OmniboxInput, source = "") {
   const decoder = `${getPath(subdomains.CALLDATA.base)}decoder`;
   if (input.kind === "name")
     return [
@@ -50,12 +56,16 @@ function destinations(input: OmniboxInput) {
         href: "",
         icon: Wallet,
       },
-      ...(input.value.endsWith(".eth") ? [{
-        label: "ENS History",
-        detail: "Registration, ownership & record history",
-        href: `${getPath(subdomains.ENS.base)}history/${encodeURIComponent(input.value)}`,
-        icon: Clock,
-      }] : []),
+      ...(input.value.endsWith(".eth")
+        ? [
+            {
+              label: "ENS History",
+              detail: "Registration, ownership & record history",
+              href: `${getPath(subdomains.ENS.base)}history/${encodeURIComponent(input.value)}`,
+              icon: Clock,
+            },
+          ]
+        : []),
     ];
   const calldata = `${decoder}?${new URLSearchParams({ calldata: input.value })}`;
   if (input.kind === "address")
@@ -67,6 +77,12 @@ function destinations(input: OmniboxInput) {
         icon: FileCode2,
       },
       {
+        label: "Open Storage",
+        detail: "Inspect contract storage",
+        href: `${getPath(subdomains.STORAGE.base)}?${new URLSearchParams({ ...(parseContractAddressInput(source) ? { chainId: String(input.chainId) } : {}), address: input.value })}`,
+        icon: Database,
+      },
+      {
         label: "Explorer Directory",
         detail: "View across block explorers",
         href: `${getPath(subdomains.EXPLORER.base)}address/${input.value}?chainId=${input.chainId}`,
@@ -76,16 +92,22 @@ function destinations(input: OmniboxInput) {
   if (input.kind === "transaction")
     return [
       {
-        label: "Decode transaction calldata",
+        label: "Decoder",
         detail: "Calldata & events",
-        href: `${decoder}?${new URLSearchParams({ tx: input.value, chainId: String(input.chainId) })}`,
+        href: `${decoder}?${new URLSearchParams({ tx: input.value, ...(parseTransactionExplorerUrl(source) ? { chainId: String(input.chainId) } : {}) })}`,
         icon: FileCode2,
       },
       {
-        label: "Explorer Directory",
-        detail: "View across block explorers",
-        href: `${getPath(subdomains.EXPLORER.base)}tx/${input.value}?chainId=${input.chainId}`,
-        icon: Search,
+        label: "Trace",
+        detail: "Inspect transaction calls",
+        href: `${getPath(subdomains.TRACE.base)}?${new URLSearchParams({ ...(parseTransactionExplorerUrl(source) ? { chainId: String(input.chainId) } : {}), tx: input.value })}`,
+        icon: GitBranch,
+      },
+      {
+        label: "Storage",
+        detail: "Inspect storage changes",
+        href: `${getPath(subdomains.STORAGE.base)}?${new URLSearchParams({ ...(parseTransactionExplorerUrl(source) ? { chainId: String(input.chainId) } : {}), tx: input.value })}`,
+        icon: Database,
       },
     ];
   if (input.kind === "integer") {
@@ -155,7 +177,7 @@ export function Omnibox() {
   const resultsRef = useRef<HTMLDivElement>(null);
   const input = detectOmniboxInput(value);
   const actions = input
-    ? destinations(input).slice(0, isBusy ? 1 : undefined)
+    ? destinations(input, value).slice(0, isBusy ? 1 : undefined)
     : searchToolNavigation(value).map((result) => ({
         ...result,
         icon: Search,
@@ -167,7 +189,7 @@ export function Omnibox() {
       [selectedIndex]?.scrollIntoView?.({ block: "nearest" });
   }, [selectedIndex, value]);
   const network =
-    input && "chainId" in input ? chainIdToChain[input.chainId]?.name : null;
+    input && "chainId" in input && (parseContractAddressInput(value) || parseTransactionExplorerUrl(value)) ? chainIdToChain[input.chainId]?.name : null;
   const resolveAndNavigate = async (name: string) => {
     if (isBusy || resolutionPending.current) return;
     const request = ++resolutionRequest.current;
@@ -315,9 +337,15 @@ export function Omnibox() {
               setError(null);
               setShowResults(true);
               if (detected.kind === "name") {
-                if (!detected.value.endsWith(".eth")) void resolveAndNavigate(detected.value);
+                if (!detected.value.endsWith(".eth"))
+                  void resolveAndNavigate(detected.value);
                 return;
               }
+              if (
+                detected.kind === "address" ||
+                detected.kind === "transaction"
+              )
+                return;
               setIsNavigating(true);
               router.push(destinations(detected)[0].href);
             }}

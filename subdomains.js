@@ -40,6 +40,10 @@ const subdomains = {
     base: "storage-slots",
     paths: [],
   },
+  STORAGE: {
+    base: "storage",
+    paths: [],
+  },
   CHARACTER_COUNTER: {
     base: "character-counter",
     paths: [],

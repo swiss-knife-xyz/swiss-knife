@@ -41,7 +41,7 @@ function enter(value: string) {
   return input;
 }
 
-it("makes Contract Explorer the address default with a directory alternative", () => {
+it("offers Explorer, Storage and the explorer directory for an address", () => {
   const input = enter(`https://basescan.org/address/${address}`);
   expect(
     screen.getByRole("link", { name: /Open Explorer/ }).getAttribute("href")
@@ -55,24 +55,32 @@ it("makes Contract Explorer the address default with a directory alternative", (
   expect(push).toHaveBeenCalledExactlyOnceWith(`/explorer/8453/${address}`);
 });
 
-it("sends transactions to the decoder with inferred chain and keeps the explorers alternative", () => {
+it("offers Decoder, Trace and Storage for transactions with the inferred chain", () => {
   const input = enter(`https://basescan.org/tx/${hash}`);
-  const primary = screen
-    .getByRole("link", { name: /Decode transaction calldata/ })
-    .getAttribute("href")!;
-  const url = new URL(primary, "http://localhost");
-  expect(url.pathname).toBe("/calldata/decoder");
-  expect(url.searchParams.get("tx")).toBe(hash);
-  expect(url.searchParams.get("chainId")).toBe("8453");
+  const links = screen.getAllByRole("link");
+  expect(links.map((link) => link.textContent)).toEqual([
+    expect.stringContaining("Decoder"),
+    expect.stringContaining("Trace"),
+    expect.stringContaining("Storage"),
+  ]);
+  for (const [index, path] of [
+    "/calldata/decoder",
+    "/trace/",
+    "/storage/",
+  ].entries()) {
+    const url = new URL(links[index].getAttribute("href")!, "http://localhost");
+    expect(url.pathname).toBe(path);
+    expect(url.searchParams.get("chainId")).toBe("8453");
+    expect(url.searchParams.get("tx")).toBe(hash);
+  }
   expect(
-    screen
-      .getByRole("link", { name: /Explorer Directory/ })
-      .getAttribute("href")
-  ).toBe(`/explorers/tx/${hash}?chainId=8453`);
-  expect(screen.queryByRole("link", { name: /Decode as calldata/ })).toBeNull();
-  expect(screen.getAllByRole("link")).toHaveLength(2);
+    new URL(
+      links[2].getAttribute("href")!,
+      "http://localhost"
+    ).searchParams.get("tab")
+  ).toBeNull();
   fireEvent.submit(input.closest("form")!);
-  expect(push).toHaveBeenCalledExactlyOnceWith(primary);
+  expect(push).toHaveBeenCalledExactlyOnceWith(links[0].getAttribute("href"));
 });
 
 it.each([
@@ -89,7 +97,7 @@ it("navigates choices with arrows while retaining input focus and resets when ed
   fireEvent.keyDown(input, { key: "ArrowDown" });
   expect(document.activeElement).toBe(input);
   fireEvent.submit(input.closest("form")!);
-  expect(push).toHaveBeenLastCalledWith(`/explorers/tx/${hash}?chainId=1`);
+  expect(push).toHaveBeenLastCalledWith(`/trace/?tx=${hash}`);
   fireEvent.change(input, { target: { value: address } });
   fireEvent.submit(input.closest("form")!);
   expect(push).toHaveBeenLastCalledWith(`/explorer/1/${address}`);
@@ -105,33 +113,29 @@ it("leaves invalid text in place and shows an inline error instead of navigating
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
-it.each([
-  ["0x18160ddd", "/calldata/decoder?calldata=0x18160ddd"],
-  [address, `/explorer/1/${address}`],
-  [`https://basescan.org/address/${address}`, `/explorer/8453/${address}`],
-  [hash, `/calldata/decoder?tx=${hash}&chainId=1`],
-  [
-    `https://basescan.org/tx/${hash}`,
-    `/calldata/decoder?tx=${hash}&chainId=8453`,
-  ],
-])("navigates immediately on pasting %s", (value, href) => {
-  const input = enter("");
-  const paste = new Event("paste", { bubbles: true, cancelable: true });
-  Object.defineProperty(paste, "clipboardData", {
-    value: { getData: () => ` ${value} ` },
-  });
-  fireEvent(input, paste);
-  expect(paste.defaultPrevented).toBe(true);
-  expect(push).toHaveBeenCalledExactlyOnceWith(href);
-  expect((input as HTMLInputElement).value).toBe(value);
-  expect(screen.getAllByRole("link")).toHaveLength(1);
-  expect(screen.queryByRole("link", { name: /Explorer Directory/ })).toBeNull();
-  expect(screen.getByRole("link").getAttribute("aria-busy")).toBe("true");
-  expect(screen.getByText("Opening…")).toBeTruthy();
-  expect((input as HTMLInputElement).readOnly).toBe(true);
-  fireEvent.submit(input.closest("form")!);
-  expect(push).toHaveBeenCalledTimes(1);
-});
+it.each([["0x18160ddd", "/calldata/decoder?calldata=0x18160ddd"]])(
+  "navigates immediately on pasting %s",
+  (value, href) => {
+    const input = enter("");
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, "clipboardData", {
+      value: { getData: () => ` ${value} ` },
+    });
+    fireEvent(input, paste);
+    expect(paste.defaultPrevented).toBe(true);
+    expect(push).toHaveBeenCalledExactlyOnceWith(href);
+    expect((input as HTMLInputElement).value).toBe(value);
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(
+      screen.queryByRole("link", { name: /Explorer Directory/ })
+    ).toBeNull();
+    expect(screen.getByRole("link").getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByText("Opening…")).toBeTruthy();
+    expect((input as HTMLInputElement).readOnly).toBe(true);
+    fireEvent.submit(input.closest("form")!);
+    expect(push).toHaveBeenCalledTimes(1);
+  }
+);
 
 it.each(["123456789", "not an address"])(
   "does not auto-navigate for pasted %s",
@@ -238,21 +242,24 @@ it.each([
 it.each([
   ["VITALIK.ETH", "vitalik.eth"],
   ["vitalik@eth", "vitalik@eth"],
-])("resolves typed %s only on submission and avoids duplicate requests", async (typed, name) => {
-  let finish!: (value: string) => void;
-  resolveName.mockReturnValue(
-    new Promise<string>((resolve) => {
-      finish = resolve;
-    })
-  );
-  const input = enter(typed);
-  expect(resolveName).not.toHaveBeenCalled();
-  fireEvent.submit(input.closest("form")!);
-  fireEvent.submit(input.closest("form")!);
-  expect(resolveName).toHaveBeenCalledExactlyOnceWith(name);
-  await act(async () => finish(address));
-  expect(push).toHaveBeenCalledExactlyOnceWith(`/explorer/1/${address}`);
-});
+])(
+  "resolves typed %s only on submission and avoids duplicate requests",
+  async (typed, name) => {
+    let finish!: (value: string) => void;
+    resolveName.mockReturnValue(
+      new Promise<string>((resolve) => {
+        finish = resolve;
+      })
+    );
+    const input = enter(typed);
+    expect(resolveName).not.toHaveBeenCalled();
+    fireEvent.submit(input.closest("form")!);
+    fireEvent.submit(input.closest("form")!);
+    expect(resolveName).toHaveBeenCalledExactlyOnceWith(name);
+    await act(async () => finish(address));
+    expect(push).toHaveBeenCalledExactlyOnceWith(`/explorer/1/${address}`);
+  }
+);
 
 it.each([
   null,
@@ -291,18 +298,26 @@ it("does not navigate for a resolution that finishes after leaving the homepage"
   expect(push).not.toHaveBeenCalled();
 });
 
-
-it.each(["vitalik.eth", "sub.vitalik.eth"])("offers Explorer and ENS History on pasting %s without auto-resolving", async name => {
-  const input = enter("");
-  fireEvent.paste(input, { clipboardData: { getData: () => name } });
-  expect(push).not.toHaveBeenCalled();
-  expect(resolveName).not.toHaveBeenCalled();
-  expect(screen.getByRole("link", { name: /ENS History/ }).getAttribute("href")).toBe(`/ens/history/${name}`);
-  expect((input as HTMLInputElement).readOnly).toBe(false);
-  resolveName.mockResolvedValue(address);
-  fireEvent.click(screen.getByRole("button", { name: /Open Explorer Resolve/ }));
-  await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith(`/explorer/1/${address}`));
-});
+it.each(["vitalik.eth", "sub.vitalik.eth"])(
+  "offers Explorer and ENS History on pasting %s without auto-resolving",
+  async (name) => {
+    const input = enter("");
+    fireEvent.paste(input, { clipboardData: { getData: () => name } });
+    expect(push).not.toHaveBeenCalled();
+    expect(resolveName).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("link", { name: /ENS History/ }).getAttribute("href")
+    ).toBe(`/ens/history/${name}`);
+    expect((input as HTMLInputElement).readOnly).toBe(false);
+    resolveName.mockResolvedValue(address);
+    fireEvent.click(
+      screen.getByRole("button", { name: /Open Explorer Resolve/ })
+    );
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledExactlyOnceWith(`/explorer/1/${address}`)
+    );
+  }
+);
 
 it("opens ENS History by keyboard without resolving the name", () => {
   const input = enter("sub.vitalik.eth");
@@ -311,3 +326,61 @@ it("opens ENS History by keyboard without resolving the name", () => {
   expect(push).toHaveBeenCalledExactlyOnceWith("/ens/history/sub.vitalik.eth");
   expect(resolveName).not.toHaveBeenCalled();
 });
+
+it.each([
+  [address, null],
+  [`https://basescan.org/address/${address}`, "8453"],
+])(
+  "offers address destinations on paste without navigating: %s",
+  (value, chainId) => {
+    const input = enter("");
+    fireEvent.paste(input, { clipboardData: { getData: () => value } });
+    expect(push).not.toHaveBeenCalled();
+    expect((input as HTMLInputElement).readOnly).toBe(false);
+    const links = screen.getAllByRole("link");
+    expect(links[0].textContent).toContain("Open Explorer");
+    expect(links[1].textContent).toContain("Open Storage");
+    const url = new URL(links[1].getAttribute("href")!, "http://localhost");
+    expect(url.pathname).toBe("/storage/");
+    expect(url.searchParams.get("address")).toBe(address);
+    expect(url.searchParams.get("chainId")).toBe(chainId);
+    expect(url.searchParams.has("block")).toBe(false);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.submit(input.closest("form")!);
+    expect(push).toHaveBeenCalledExactlyOnceWith(links[1].getAttribute("href"));
+  }
+);
+
+it.each([
+  [hash, null],
+  [`https://basescan.org/tx/${hash}`, "8453"],
+])(
+  "offers transaction choices on pasting %s without navigating",
+  (value, chainId) => {
+    const input = enter("");
+    fireEvent.paste(input, { clipboardData: { getData: () => value } });
+    expect(push).not.toHaveBeenCalled();
+    expect((input as HTMLInputElement).readOnly).toBe(false);
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(3);
+    for (const link of links) {
+      const url = new URL(link.getAttribute("href")!, "http://localhost");
+      expect(url.searchParams.get("chainId")).toBe(chainId);
+      expect(url.searchParams.get("tx")).toBe(hash);
+    }
+    expect(links.map((link) => link.textContent)).toEqual([
+      expect.stringContaining("Decoder"),
+      expect.stringContaining("Trace"),
+      expect.stringContaining("Storage"),
+    ]);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.submit(input.closest("form")!);
+    const target = links[2].getAttribute("href")!;
+    expect(push).toHaveBeenCalledExactlyOnceWith(target);
+    const url = new URL(target, "http://localhost");
+    expect(url.searchParams.get("chainId")).toBe(chainId);
+    expect(url.searchParams.get("tx")).toBe(hash);
+    expect(url.searchParams.has("tab")).toBe(false);
+  }
+);

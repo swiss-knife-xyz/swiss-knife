@@ -3,12 +3,10 @@ import { skillResources, type SkillResource } from "@/app/skills/data";
 
 export const runtime = "edge";
 
-export const alt = "Web3 AI Skills directory";
-export const size = {
+const size = {
   width: 1200,
   height: 630,
 };
-export const contentType = "image/png";
 
 const featuredResourceIds = [
   "polymarket-cli",

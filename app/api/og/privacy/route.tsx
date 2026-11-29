@@ -3,12 +3,10 @@ import { privacyProtocols } from "@/app/privacy/data";
 
 export const runtime = "edge";
 
-export const alt = "ETH.sh privacy protocol comparison";
-export const size = {
+const size = {
   width: 1200,
   height: 630,
 };
-export const contentType = "image/png";
 
 const getPublicAssetUrl = (path: string, request: Request) =>
   new URL(path, request.url).toString();

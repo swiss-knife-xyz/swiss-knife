@@ -91,7 +91,7 @@ const walletDeveloperSubdomains = [
   subdomains.EXPLORER.base,
   subdomains.UNISWAP.base,
   subdomains.SAFE.base,
-  subdomains.STORAGE_SLOTS.base,
+  subdomains.STORAGE.base,
   subdomains.CONVERTER.base,
   subdomains.EPOCH_CONVERTER.base,
   subdomains.DETERMINE_ADDRESS.base,
@@ -105,6 +105,7 @@ export const toolEntries = Object.entries(subdomainToInfo)
     ([subdomain]) =>
       !directorySubdomainSet.has(subdomain) &&
       !usefulToolSubdomainSet.has(subdomain) &&
+      subdomain !== subdomains.STORAGE_SLOTS.base &&
       subdomain !== subdomains.CONSTANTS.base
   )
   .flatMap<DeveloperTool>(([subdomain, info]) => {
@@ -127,7 +128,7 @@ export const toolEntries = Object.entries(subdomainToInfo)
             },
           ];
         }
-        return subdomain === subdomains.STORAGE_SLOTS.base
+        return subdomain === subdomains.STORAGE.base
           ? [
               tool,
               {
@@ -154,6 +155,25 @@ export const toolEntries = Object.entries(subdomainToInfo)
     subdomain: subdomains.CONSTANTS.base,
     info: subdomainToInfo[subdomains.CONSTANTS.base],
   });
+
+// Keep the primary developer workflow first; preserve the order of remaining tools.
+const firstDeveloperTools = [
+  { subdomain: subdomains.TRANSACT.base },
+  { subdomain: subdomains.TRACE.base },
+  { subdomain: subdomains.STORAGE.base },
+  { subdomain: subdomains.CONTRACT_DIFF.base },
+  { subdomain: "mock-tokens" },
+  { subdomain: subdomains.IPFS.base },
+  { subdomain: subdomains.CONTRACT.base, path: "verify" },
+  { subdomain: subdomains.ENS.base },
+];
+const developerToolRank = (tool: ToolCatalogEntry) => {
+  const rank = firstDeveloperTools.findIndex(
+    (entry) => entry.subdomain === tool.subdomain && entry.path === tool.path
+  );
+  return rank < 0 ? firstDeveloperTools.length : rank;
+};
+toolEntries.sort((a, b) => developerToolRank(a) - developerToolRank(b));
 
 export const toolCategories: {
   id: string;

@@ -81,6 +81,11 @@ export const subdomainToInfo = {
     description:
       "Query custom, EIP-1967, or ERC-7201 storage slots for any EVM contract",
   },
+  [subdomains.STORAGE.base]: {
+    emoji: "🧱",
+    label: "Storage Explorer",
+    description: "Inspect decoded contract storage, packed slots, mappings and historical snapshots",
+  },
   [subdomains.CONTRACT_DIFF.base]: {
     emoji: "⚖️",
     label: "Contract Diff",

@@ -50,7 +50,8 @@ vi.mock("nuqs", async () => {
     },
   };
 });
-vi.mock("@/data/common", () => {
+vi.mock("@/data/common", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/data/common")>();
   const eth = {
     id: 1,
     blockExplorers: { default: { url: "https://etherscan.io" } },
@@ -60,7 +61,8 @@ vi.mock("@/data/common", () => {
     blockExplorers: { default: { url: "https://basescan.org" } },
   };
   return {
-    c: { mainnet: eth, base },
+    ...actual,
+    c: { ...actual.c, mainnet: eth, base },
     chainIdToChain: { 1: eth, 8453: base },
     erc3770ShortNameToChain: {},
     networkOptions: [

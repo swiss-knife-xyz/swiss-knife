@@ -784,6 +784,12 @@ export function ContractTabs({
               Contract Explorer
             </Link>
           </Heading>
+          {activeTab && activeTab.kind !== "new" && (
+            <Link href={`${getPath("storage")}?chainId=${activeTab.chainId}&address=${activeTab.address}`}
+              isExternal rel="noopener noreferrer" fontSize="sm" color="text.secondary" ml="auto" flexShrink={0}>
+              Storage Explorer <Icon as={FiExternalLink} boxSize={3.5} aria-hidden="true" />
+            </Link>
+          )}
           <Link
             href={directoryHref}
             isExternal

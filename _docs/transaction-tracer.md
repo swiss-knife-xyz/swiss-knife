@@ -95,8 +95,10 @@ missing runtime matches and incomplete source/ABI payloads remain rejected.
   The shared parser matches registry explorers and alternative explorer-directory
   templates exactly; ambiguous multi-chain URLs are rejected. No explorer URL
   needs to be fetched to detect the chain. Bare hashes use the selected network.
-- Transaction links use `?tx=0x…&chainId=1`. Opening a link traces automatically
-  after saved RPC settings load. Form edits update these parameters without
+- Transaction links use `?tx=0x…&chainId=1`. Links with an explicit network trace
+  automatically after saved RPC settings load. A plain `?tx=0x…` only prefills
+  the hash and waits for the user to choose a network and press Trace. Explorer
+  transaction URLs retain their detected chain. Form edits update the URL without
   submitting; imported views remove the transaction link. Other URL parameters
   are preserved.
 - Imports Geth/Anvil callTracer objects, JSON-RPC envelopes and ETH.sh exports.

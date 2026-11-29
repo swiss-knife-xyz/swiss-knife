@@ -478,6 +478,9 @@ function CalldataDecoderPageContent({ headerText }: { headerText?: string }) {
     // Next's route transition can scroll the page heading above the navbar.
     // Run after that layout pass so an empty visit starts at the page top.
     const frame = requestAnimationFrame(() => {
+      // A fast click into settings must win over the deferred page focus.
+      const focused = document.activeElement;
+      if (focused && focused !== document.body && focused !== document.documentElement) return;
       window.scrollTo({ top: 0, behavior: "instant" });
       document.getElementById("decoder-calldata")?.focus({ preventScroll: true });
     });
@@ -562,11 +565,12 @@ function CalldataDecoderPageContent({ headerText }: { headerText?: string }) {
     sample: (typeof decoderSamples)[number];
     input: string;
   } | undefined>(() => {
-    if (!txFromURL || calldataFromURL) return undefined;
+    if (!txFromURL || calldataFromURL || (!chainIdFromURL && !parseTransactionExplorerUrl(txFromURL))) return undefined;
     const sample = findExampleDeepLink(txFromURL, chainIdFromURL);
     return sample ? { sample, input: txFromURL } : undefined;
   });
-  const [txShowSelectNetwork, setTxShowSelectNetwork] = useState(Boolean(example));
+  const [txShowSelectNetwork, setTxShowSelectNetwork] = useState(Boolean(example || txFromURL));
+  const [txNetworkSelected, setTxNetworkSelected] = useState(Boolean(chainIdFromURL || (txFromURL && parseTransactionExplorerUrl(txFromURL))));
 
   // Each selection (or repeat Decode) creates a new `example` object; its saved
   // snapshot is only revealed once this brief visual preparation delay has
@@ -672,6 +676,7 @@ function CalldataDecoderPageContent({ headerText }: { headerText?: string }) {
       networkOptions.find((option) => option.value === sample.chainId)!
     );
     setTxShowSelectNetwork(true);
+    setTxNetworkSelected(true);
     setChainId(sample.chainId);
     setExample({ sample, input });
   };
@@ -702,10 +707,9 @@ function CalldataDecoderPageContent({ headerText }: { headerText?: string }) {
       decode({ _calldata: calldataFromURL });
     } else if (txFromURL && !example) {
       setSelectedTabIndex(3);
-      decodeFromTx(
-        txFromURL,
-        chainIdFromURL === null ? undefined : parseInt(chainIdFromURL)
-      );
+      if (chainIdFromURL || parseTransactionExplorerUrl(txFromURL)) {
+        decodeFromTx(txFromURL, chainIdFromURL === null ? undefined : parseInt(chainIdFromURL));
+      }
     }
   }, []);
 
@@ -734,7 +738,7 @@ function CalldataDecoderPageContent({ headerText }: { headerText?: string }) {
     } else if (selectedTabIndex === 2) {
       setChainId(parseInt(selectedNetworkOption!.value.toString()));
     } else if (selectedTabIndex === 3) {
-      if (txShowSelectNetwork) {
+      if (txShowSelectNetwork && txNetworkSelected) {
         setChainId(parseInt(selectedNetworkOption!.value.toString()));
       } else {
         setChainId(null);
@@ -744,6 +748,7 @@ function CalldataDecoderPageContent({ headerText }: { headerText?: string }) {
     }
   }, [
     txShowSelectNetwork,
+    txNetworkSelected,
     selectedNetworkOption,
     selectedTabIndex,
     metadataChainId,
@@ -885,6 +890,7 @@ function CalldataDecoderPageContent({ headerText }: { headerText?: string }) {
       return;
     }
     leaveExample();
+    if (!_fromTxInput || _chainId || parseTransactionExplorerUrl(_fromTxInput)) setTxNetworkSelected(true);
     const id = ++requestId.current;
     setResult(undefined);
     console.log("decodeFromTx called");
@@ -1203,7 +1209,8 @@ function CalldataDecoderPageContent({ headerText }: { headerText?: string }) {
                   setPasted(true);
                   const _fromTxInput = e.clipboardData.getData("text");
                   changeTransactionDraft(_fromTxInput);
-                  if (_fromTxInput.trim()) decodeFromTx(_fromTxInput);
+                  if (parseTransactionExplorerUrl(_fromTxInput)) decodeFromTx(_fromTxInput);
+                  else setTxShowSelectNetwork(true);
                 }}
               />
               {explorerHref && (
@@ -1249,6 +1256,7 @@ function CalldataDecoderPageContent({ headerText }: { headerText?: string }) {
                 setSelectedOption={(option) => {
                   if (option?.value !== selectedNetworkOption?.value) leaveExample();
                   setSelectedNetworkOption(option);
+                  setTxNetworkSelected(true);
                 }}
                 options={networkOptions}
               />

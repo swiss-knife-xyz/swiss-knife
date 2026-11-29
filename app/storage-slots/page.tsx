@@ -1,4 +1,9 @@
 "use client";
+import {
+  storageValueFormats as formatOptions,
+  formatStorageValue as formatValue,
+  detectStorageValueFormat as detectFormat,
+} from "@/lib/storage/valueFormat";
 import { AddressBookButton } from "@/components/AddressBook/AddressBookButton";
 
 import { networkOptions } from "@/data/networks";
@@ -398,53 +403,6 @@ const Query = ({ query }: { query: () => Promise<void> }) => {
       </Button>
     </Center>
   );
-};
-
-const formatOptions = ["hex", "address", "uint256", "bool", "int256"];
-
-const formatValue = (value: string, format: string): string => {
-  if (format === "hex") {
-    return value;
-  }
-  try {
-    return ethers.AbiCoder.defaultAbiCoder()
-      .decode([format], value)[0]
-      .toString();
-  } catch {
-    return value;
-  }
-};
-
-// Auto-detect the most appropriate format for a storage value
-const detectFormat = (value: string): string => {
-  // All zeros = likely uninitialized, show as hex
-  if (value === "0x" + "0".repeat(64)) {
-    return "hex";
-  }
-
-  // Check if it looks like a boolean (0 or 1)
-  const numValue = BigInt(value);
-  if (numValue === BigInt(0) || numValue === BigInt(1)) {
-    return "bool";
-  }
-
-  // Check if it's a small number (fits in reasonable uint range and has many leading zeros)
-  const leadingZeros = value.substring(2).match(/^0*/)?.[0].length || 0;
-  if (leadingZeros >= 32) {
-    return "uint256";
-  }
-
-  // Check if it looks like an address (has 24 leading zero bytes = 48 hex chars after 0x)
-  // Addresses are 20 bytes, stored right-aligned in 32 bytes.
-  if (
-    value.substring(2, 26) === "0".repeat(24) &&
-    value.substring(26) !== "0".repeat(40)
-  ) {
-    return "address";
-  }
-
-  // Default to hex for complex values
-  return "hex";
 };
 
 // Component to display address with ENS, tags, and explorer link
@@ -916,7 +874,9 @@ const StorageSlots = () => {
       return;
     }
 
-    const provider = getEthersProvider(parseInt(selectedNetworkOption!.value.toString()));
+    const provider = getEthersProvider(
+      parseInt(selectedNetworkOption!.value.toString())
+    );
 
     // Handle range query
     if (slotRange) {
@@ -1008,7 +968,8 @@ const StorageSlots = () => {
         <Box mb={8} textAlign="center">
           <HStack justify="center" spacing={3} mb={4}>
             <Icon as={FiDatabase} color="blue.400" boxSize={8} />
-            <Heading as="h1"
+            <Heading
+              as="h1"
               size="xl"
               color="gray.100"
               fontWeight="bold"
@@ -1020,6 +981,15 @@ const StorageSlots = () => {
           <Text color="gray.400" fontSize="lg" maxW="600px" mx="auto">
             Read storage slots from any smart contract on any network
           </Text>
+          <Link
+            href={getPath(subdomains.STORAGE.base)}
+            color="blue.300"
+            fontSize="sm"
+            display="inline-block"
+            mt={3}
+          >
+            Explore named variables and packed slots in Storage Explorer
+          </Link>
         </Box>
 
         <Box

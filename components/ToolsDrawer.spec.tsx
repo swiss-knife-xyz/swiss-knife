@@ -102,15 +102,15 @@ it("searches explicit main-path and subpath tools and handles no matches", () =>
   expect(screen.queryAllByRole("link")).toHaveLength(0);
 });
 
-it("places mock tokens after Safe in the shared homepage and drawer catalog", () => {
+it("places mock tokens after Contract Diff in the shared homepage and drawer catalog", () => {
   const index = toolEntries.findIndex((tool) => tool.info.label === "Deploy Mock Tokens");
-  expect(toolEntries[index - 1].info.label).toBe("Safe");
+  expect(toolEntries[index - 1].info.label).toBe("Contract Diff");
   expect(toolEntries[index].info.description).toBe("Quickly deploy ERC20, ERC721, ERC1155 for testing");
   expect(usefulToolEntries.some(([subdomain]) => String(subdomain) === "mock-tokens")).toBe(false);
   mount();
   const links = screen.getAllByRole("link");
-  const safeIndex = links.findIndex((link) => link.textContent === "Safe");
-  expect(links[safeIndex + 1].textContent).toBe("Deploy Mock Tokens");
+  const diffIndex = links.findIndex((link) => link.textContent === "Contract Diff");
+  expect(links[diffIndex + 1].textContent).toBe("Deploy Mock Tokens");
 });
 
 
@@ -205,7 +205,7 @@ it("highlights every explore result in both directions with normalized Next.js l
   fireEvent.change(search, { target: { value: "explore" } });
   const links = screen.getAllByRole("link");
   expect(links.map((link) => link.textContent)).toEqual([
-    "Explorer", "Cross-explorer Verification", "Explorer Directory",
+    "Storage Explorer", "Cross-explorer Verification", "Explorer", "Explorer Directory",
   ]);
   const expectSelected = (index: number) => {
     expect(links.filter((link) => link.hasAttribute("data-keyboard-selected"))).toEqual([links[index]]);
@@ -213,15 +213,15 @@ it("highlights every explore result in both directions with normalized Next.js l
   };
   expectSelected(0);
   for (const [key, index] of [
-    ["ArrowDown", 1], ["ArrowDown", 2], ["ArrowDown", 0],
-    ["ArrowUp", 2], ["ArrowUp", 1], ["ArrowUp", 0],
+    ["ArrowDown", 1], ["ArrowDown", 2], ["ArrowDown", 3], ["ArrowDown", 0],
+    ["ArrowUp", 3], ["ArrowUp", 2], ["ArrowUp", 1], ["ArrowUp", 0],
   ] as const) {
     fireEvent.keyDown(search, { key });
     expectSelected(index);
   }
   fireEvent.keyDown(search, { key: "ArrowUp" });
   const navigate = vi.fn((event: Event) => event.preventDefault());
-  links[2].addEventListener("click", navigate);
+  links[3].addEventListener("click", navigate);
   fireEvent.keyDown(search, { key: "Enter" });
   expect(navigate).toHaveBeenCalledOnce();
 });

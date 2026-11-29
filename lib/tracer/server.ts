@@ -1,7 +1,15 @@
 // Server-only tracing transport. Import from API routes, never client components.
-import { alchemyTraceNetworks, traceWithoutLogs } from "@/data/networks";
+import {
+  alchemyTraceNetworks,
+  alchemyStorageTraceNetworks,
+  traceWithoutLogs,
+} from "@/data/networks";
 import { isSameOrigin, readJson } from "@/lib/verification/transport";
 import { HASH, MAX_TRACE_BYTES, normalizeTrace } from "./model";
+import {
+  collectStorageTransaction,
+  collectStoragePrestate,
+} from "@/lib/storage/transaction";
 
 const headers = {
   "Cache-Control": "no-store",
@@ -70,6 +78,8 @@ export function createHostedTraceHandler(
     fetch?: typeof fetch;
     now?: () => number;
     timeoutMs?: number;
+    /** Server-selected fixed operation, never read from the request body. */
+    kind?: "calls" | "storage" | "storage-prestate";
   } = {}
 ) {
   const fetcher = deps.fetch ?? fetch;
@@ -113,7 +123,11 @@ export function createHostedTraceHandler(
       )
         return reply({ error: "Invalid trace request." }, 400);
       const { chainId, hash } = input;
-      const network = alchemyTraceNetworks[chainId];
+      const network = (
+        deps.kind === "storage" || deps.kind === "storage-prestate"
+          ? alchemyStorageTraceNetworks
+          : alchemyTraceNetworks
+      )[chainId];
       if (!network)
         return reply(
           {
@@ -159,6 +173,15 @@ export function createHostedTraceHandler(
         if (object(payload.error))
           throw providerError(payload.error.code, payload.error.message);
         return payload.result;
+      }
+      if (deps.kind === "storage")
+        return reply(await collectStorageTransaction(chainId, hash, rpc));
+      if (deps.kind === "storage-prestate") {
+        const document = await collectStorageTransaction(chainId, hash, rpc);
+        return reply({
+          document,
+          witness: await collectStoragePrestate(document, rpc),
+        });
       }
       const identity = await rpc("eth_chainId", [], 1024);
       if (

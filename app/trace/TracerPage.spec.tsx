@@ -374,3 +374,22 @@ it("ignores the pasted URL's delayed result after the user edits the input", asy
   });
   expect(screen.queryByText("Loaded call tree")).toBeNull();
 });
+
+it("prefills a plain transaction URL without fetching until Trace is pressed", async () => {
+  window.history.replaceState(null, "", `/trace?tx=${hash}`);
+  mount();
+  expect((screen.getByRole("textbox", { name: "Transaction hash or explorer URL" }) as HTMLInputElement).value).toBe(hash);
+  expect(mocks.fetch).not.toHaveBeenCalled();
+  expect(window.location.search).toBe(`?tx=${hash}`);
+  fireEvent.change(screen.getByRole("combobox", { name: "Trace network" }), { target: { value: "8453" } });
+  expect(mocks.fetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Trace" }));
+  await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(1));
+  expect(mocks.fetch.mock.calls[0].slice(0, 2)).toEqual([8453, hash]);
+});
+it("infers and fetches an explorer transaction URL without an explicit chain parameter", async () => {
+  window.history.replaceState(null, "", `/trace?tx=${encodeURIComponent(`https://basescan.org/tx/${hash}`)}`);
+  mount();
+  await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(1));
+  expect(mocks.fetch.mock.calls[0].slice(0, 2)).toEqual([8453, hash]);
+});

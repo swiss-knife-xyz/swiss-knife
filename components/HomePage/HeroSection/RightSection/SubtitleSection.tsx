@@ -26,8 +26,8 @@ export const SubtitleSection = () => {
         compiling Solidity
       </HighlightedText>
       ,{" "}
-      <HighlightedText href={getPath(subdomains.CONTRACT_DIFF.base)}>
-        comparing source codes
+      <HighlightedText href={getPath(subdomains.STORAGE.base)}>
+        exploring contract storage
       </HighlightedText>{" "}
       and more - everything you need is just a click away ⚡
     </Text>

@@ -30,7 +30,10 @@
     "test:reverts": "vitest run --config vitest/vitest.revert.config.ts",
     "test:decoder-metadata": "vitest run --config vitest/vitest.decoder-metadata.config.ts",
     "test:tx": "vitest run --config vitest/vitest.tx.config.ts",
-    "test:clear-signing": "vitest run --config vitest/vitest.clear-signing.config.ts && tsx --test lib/clearSigningRegistry.test.ts"
+    "test:clear-signing": "vitest run --config vitest/vitest.clear-signing.config.ts && tsx --test lib/clearSigningRegistry.test.ts",
+    "test:storage": "vitest run --config vitest/vitest.storage.config.ts",
+    "test:storage:geth": "STORAGE_GETH_TEST=1 vitest run --config vitest/vitest.storage.config.ts lib/storage/journal.geth.spec.ts",
+    "storage:index": "tsx scripts/storage-indexer.ts"
   },
   "dependencies": {
     "@bprogress/next": "^3.2.12",
