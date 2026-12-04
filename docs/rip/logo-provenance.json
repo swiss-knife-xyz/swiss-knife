@@ -657,6 +657,42 @@
         "https://pbs.twimg.com/profile_images/1974759389354491904/2vcC-dd4_400x400.jpg"
       ],
       "retrievedAt": "2026-11-28"
+    },
+    {
+      "id": "interface",
+      "local": "/external/rip/interface.png",
+      "sources": ["https://interface.social/favicon.ico?favicon.ed4a36c5.ico"],
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "veil-cash",
+      "local": "/external/rip/veil-cash.png",
+      "sources": ["https://veil.cash/icon-512.png"],
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "franklin",
+      "local": "/external/rip/franklin.png",
+      "sources": [
+        "https://pbs.twimg.com/profile_images/2021974294234820608/66JA_xn5.png"
+      ],
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "developer-dao-foundation",
+      "local": "/external/rip/developer-dao-foundation.png",
+      "sources": [
+        "https://pbs.twimg.com/profile_images/1762506843098595328/cI51manM.png"
+      ],
+      "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "defituna",
+      "local": "/external/rip/defituna.jpg",
+      "sources": [
+        "https://pbs.twimg.com/profile_images/1866925907719405569/dbELAKHL.jpg"
+      ],
+      "retrievedAt": "2026-12-04"
     }
   ],
   "failedDownloads": []

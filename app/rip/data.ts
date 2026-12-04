@@ -24,9 +24,165 @@ export type ShutdownProject = {
   sources: { label: string; url: string; kind: "Primary" | "Reporting" }[];
 };
 
-export const archiveReviewedAt = "2026-11-28";
+export const archiveReviewedAt = "2026-12-04";
 
 export const shutdownProjects: ShutdownProject[] = [
+  {
+    id: "defituna",
+    name: "DefiTuna",
+    category: "DeFi",
+    status: "Winding down",
+    announced: "2026-12-03",
+    dateNote:
+      "Users are asked to close positions, cancel open limit orders and withdraw all funds before December 31, 2026 at 15:00 UTC. This is the stated exit deadline, not a separately confirmed service-end date. The announcement does not specify post-deadline access or the future of TUNA staking.",
+    summary:
+      "Solana liquidity and trading protocol behind Fusion AMM, offering leveraged liquidity, lending and onchain limit orders. DefiTuna announced a full wind-down and asked users to exit all positions and withdraw their funds.",
+    reason:
+      "The team said lending-vault exploits and using its operating reserves to compensate affected users had emptied the treasury. Combined with tougher DeFi conditions, it said continued operation was no longer sustainable.",
+    website: "https://defituna.com",
+    social: "https://x.com/DeFiTuna",
+    logo: "/external/rip/defituna.jpg",
+    sources: [
+      {
+        label:
+          "Official wind-down announcement, stated reason and withdrawal deadline",
+        url: "https://x.com/DeFiTuna/status/2128573541272424675",
+        kind: "Primary",
+      },
+      {
+        label: "Official farewell image accompanying the announcement",
+        url: "https://x.com/DeFiTuna/status/2128573544544281061",
+        kind: "Primary",
+      },
+    ],
+  },
+  {
+    id: "developer-dao-foundation",
+    name: "Developer DAO Foundation",
+    category: "DAO tooling",
+    status: "Winding down",
+    announced: "2026-11-11",
+    dateNote:
+      "The forum proposal was published November 11 and shared publicly on X November 12. The Snapshot vote ended November 22 with approximately 55,174 CODE For, none Against and 206,318 Abstain, against a 200,000 CODE quorum. Final liquidation and its completion date are not confirmed. Scope is the Foundation and CODE governance: DevNTell, DD Cloud and the Developer DAO community continue independently. The plan burns Foundation-held CODE and removes contract and Snapshot governance permissions.",
+    summary:
+      "Legal and governance foundation for Developer DAO's builder community. Its closure plan settles liabilities and transfers assets and IP to DevNTell and DD Cloud, which continue operating independently.",
+    reason:
+      "The proposal cited annual legal and administrative costs of at least $15,000, banking difficulties, largely inactive governance and no other utility for CODE. A shared legal entity was no longer considered useful at the community's current scale.",
+    website: "https://www.developerdao.com/",
+    social: "https://x.com/developer_dao",
+    logo: "/external/rip/developer-dao-foundation.png",
+    sources: [
+      {
+        label: "Official announcement of the Foundation closure proposal",
+        url: "https://x.com/developer_dao/status/2120924290744975736",
+        kind: "Primary",
+      },
+      {
+        label:
+          "Foundation closure proposal, continuing projects and liquidation plan",
+        url: "https://forum.developerdao.com/t/developer-dao-foundation-closure/3393",
+        kind: "Primary",
+      },
+      {
+        label: "Closed Snapshot vote and final tally",
+        url: "https://snapshot.org/#/s:devdao.eth/proposal/0x770167ab14b034e33e6215757b2a349cd9368927322dacc72161c55087b1ab7e",
+        kind: "Primary",
+      },
+    ],
+  },
+  {
+    id: "franklin",
+    name: "Franklin",
+    category: "Payments",
+    status: "Winding down",
+    announced: "2026-11-12",
+    dateNote:
+      "The November 12 announcement says Franklin will close at the end of 2026 but does not specify an exact service-end date or a migration or withdrawal deadline.",
+    summary:
+      "Hybrid crypto and fiat payroll platform with accounts payable and receivable tools. Franklin announced it would close at the end of 2026 after nearly five years of operation.",
+    reason: "No reason was specified in the shutdown announcement.",
+    website: "https://www.hellofranklin.co/",
+    social: "https://x.com/franklinpayroll",
+    logo: "/external/rip/franklin.png",
+    sources: [
+      {
+        label: "Official year-end shutdown announcement",
+        url: "https://x.com/franklinpayroll/status/2120938497703903590",
+        kind: "Primary",
+      },
+      {
+        label: "Archived official account with complete shutdown announcement",
+        url: "https://www.nitter.gq/franklinpayroll",
+        kind: "Primary",
+      },
+    ],
+  },
+  {
+    id: "veil-cash",
+    name: "Veil.Cash",
+    category: "Privacy",
+    status: "Winding down",
+    announced: "2026-11-09",
+    closed: "2026-12-21",
+    dateNote:
+      "Deposits were disabled with the November 9 announcement. December 21 is the scheduled frontend and relayer service end; withdrawals remain possible through the CLI afterward. Support for the VEIL token, staking rewards and liquidity incentives ended with the announcement.",
+    summary:
+      "Zero-knowledge privacy protocol on Base. Veil.Cash disabled deposits and announced the shutdown of its frontend and relayer, while preserving CLI withdrawals.",
+    reason:
+      "The founder said usage had not been sustained and the privacy model had failed to scale. Declining usage weakened privacy, leaving the protocol unable to deliver its intended core value.",
+    website: "https://veil.cash",
+    social: "https://x.com/Veildotcash",
+    logo: "/external/rip/veil-cash.png",
+    sources: [
+      {
+        label: "Founder wind-down announcement",
+        url: "https://x.com/apex_ether/status/2119889106339528968",
+        kind: "Primary",
+      },
+      {
+        label:
+          "Official deposit halt and frontend and relayer shutdown schedule",
+        url: "https://x.com/Veildotcash/status/2119889286619361624",
+        kind: "Primary",
+      },
+      {
+        label:
+          "Archived official account and complete quoted founder statement",
+        url: "https://www.teapaw.org/veildotcash",
+        kind: "Primary",
+      },
+    ],
+  },
+  {
+    id: "interface",
+    name: "Interface",
+    category: "Social",
+    status: "Closed",
+    announced: "2026-10-19",
+    closed: "2026-10-31",
+    dateNote:
+      "The official web app confirms the October 31 shutdown of the feed, alerts, takes, chat and mobile apps. Limited web access for wallet and data exports, profile and transaction pages, and transfers remains available through December 31, 2026. That later deadline is not the service-end date; funds remain in users' onchain wallets.",
+    summary:
+      "Ethereum social and trading app for following wallets and exploring onchain activity. Interface shut down its social features and mobile apps, retaining temporary web access for exports and withdrawals.",
+    reason:
+      "The founder said there was no sustainable path forward after roughly six months in maintenance mode, and that the team had failed to scale despite an earlier period of profitability.",
+    website: "https://interface.social",
+    social: "https://x.com/interfacedapp",
+    logo: "/external/rip/interface.png",
+    sources: [
+      {
+        label: "Founder shutdown announcement",
+        url: "https://x.com/wijuwiju0x/status/2112152238466408739",
+        kind: "Primary",
+      },
+      {
+        label:
+          "Official closure confirmation, export deadline and founder letter",
+        url: "https://app.interface.social/",
+        kind: "Primary",
+      },
+    ],
+  },
   {
     id: "drake",
     name: "Drake Exchange",
