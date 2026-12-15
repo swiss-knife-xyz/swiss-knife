@@ -693,6 +693,30 @@
         "https://pbs.twimg.com/profile_images/1866925907719405569/dbELAKHL.jpg"
       ],
       "retrievedAt": "2026-12-04"
+    },
+    {
+      "id": "velocity",
+      "local": "/external/rip/velocity.jpg",
+      "sources": [
+        "https://pbs.twimg.com/profile_images/2102045552733310977/G5vyKpkb.jpg"
+      ],
+      "retrievedAt": "2026-12-15"
+    },
+    {
+      "id": "unlock-labs",
+      "local": "/external/rip/unlock-labs.jpg",
+      "sources": [
+        "https://pbs.twimg.com/profile_images/1999156931584307200/X_4_wpa0.jpg"
+      ],
+      "retrievedAt": "2026-12-15"
+    },
+    {
+      "id": "perpl",
+      "local": "/external/rip/perpl.jpg",
+      "sources": [
+        "https://pbs.twimg.com/profile_images/2065346474150334465/pxa9JMcL.jpg"
+      ],
+      "retrievedAt": "2026-12-15"
     }
   ],
   "failedDownloads": []

@@ -24,9 +24,96 @@ export type ShutdownProject = {
   sources: { label: string; url: string; kind: "Primary" | "Reporting" }[];
 };
 
-export const archiveReviewedAt = "2026-12-04";
+export const archiveReviewedAt = "2026-12-15";
 
 export const shutdownProjects: ShutdownProject[] = [
+  {
+    id: "perpl",
+    name: "Perpl",
+    category: "Trading",
+    status: "Winding down",
+    announced: "2026-12-10",
+    closed: "2026-12-17",
+    dateNote:
+      "Trading and deposits close December 17; open orders are cancelled and remaining positions settle at the last mark price. The app remains available for withdrawals and trading-history exports until January 3, 2027. A recovery page supports withdrawals afterward until January 31, when it and the Discord server are scheduled to shut down.",
+    summary:
+      "Fully onchain orderbook perpetuals exchange on Monad. Perpl announced a full wind-down, with trading ending before a phased withdrawal and recovery period.",
+    reason:
+      "The team said ecosystem support for Season 2 fell through, a core liquidity partner wound down, and growth was insufficient to sustain the exchange. It said it had run out of runway to maintain its operating standard.",
+    website: "https://perpl.xyz/",
+    social: "https://x.com/perpltrade",
+    logo: "/external/rip/perpl.jpg",
+    sources: [
+      {
+        label: "Official wind-down announcement and shutdown timeline",
+        url: "https://x.com/perpltrade/status/2131060345720520971",
+        kind: "Primary",
+      },
+    ],
+  },
+  {
+    id: "unlock-labs",
+    name: "Unlock Labs",
+    category: "Infrastructure",
+    status: "Winding down",
+    announced: "2026-12-12",
+    closed: "2027-01-15",
+    dateNote:
+      "January 15 is the scheduled retirement of the hosted dashboard, checkout, card payments, automatic renewals and email notifications; the subgraph and RPC proxy wind down around the same time. The company liquidation date is not specified. Unlock Protocol contracts continue onchain and existing keys remain valid until expiry, except that the notice treats locks on Base as compromised following a malicious governance proposal. Offchain member data must be exported before January 15. A static self-serve withdrawal tool remains available.",
+    summary:
+      "Company behind Unlock Protocol's NFT memberships and subscriptions infrastructure. Unlock Labs is winding down and retiring its hosted services while the onchain protocol continues independently.",
+    reason: "No reason was specified in the wind-down announcement.",
+    website: "https://unlock-protocol.com/",
+    social: "https://x.com/UnlockProtocol",
+    logo: "/external/rip/unlock-labs.jpg",
+    sources: [
+      {
+        label:
+          "Official company wind-down and hosted-service retirement notice",
+        url: "https://unlock-protocol.com/blog/unlock-labs-wind-down",
+        kind: "Primary",
+      },
+      {
+        label: "Official wind-down announcement on X",
+        url: "https://x.com/UnlockProtocol/status/2131909021112345018",
+        kind: "Primary",
+      },
+    ],
+  },
+  {
+    id: "velocity",
+    name: "Velocity (formerly Drift)",
+    category: "Trading",
+    status: "Winding down",
+    announced: "2026-12-14",
+    closed: "2026-12-31",
+    dateNote:
+      "Reduce-only mode starts December 16 at 14:00 UTC. Insurance-fund unstaking requests are due December 18 at 00:00 UTC for the 13-day cooldown. December 31 at 00:00 UTC is the app shutdown, at the end of December 30. Remaining positions are scheduled for forced closure and balances for return January 1–7, 2027, followed by infrastructure shutdown. Drift Foundation, DFX claims, the recovery pool and DRIFT continue separately; the exchange-revenue-dependent partner recovery package ends.",
+    summary:
+      "Solana perpetuals exchange rebuilt from Drift. Velocity announced an orderly shutdown of its exchange, with a reduce-only period and automatic return of remaining user balances.",
+    reason:
+      "The team said trading activity remained too low to sustain and secure the exchange after rebuilding, amid tougher DeFi conditions and increasing attack risks.",
+    website: "https://velocity.exchange/",
+    social: "https://x.com/VelocityDEX",
+    logo: "/external/rip/velocity.jpg",
+    sources: [
+      {
+        label: "Official wind-down announcement",
+        url: "https://x.com/VelocityDEX/status/2132478442402902411",
+        kind: "Primary",
+      },
+      {
+        label: "Official exchange shutdown and balance-return timeline",
+        url: "https://velocity.exchange/blog/velocity-perpetuals-exchange-orderly-wind-down",
+        kind: "Primary",
+      },
+      {
+        label: "Official wind-down FAQ and continuing Drift recovery scope",
+        url: "https://velocity.exchange/blog/velocity-wind-down-faq",
+        kind: "Primary",
+      },
+    ],
+  },
   {
     id: "defituna",
     name: "DefiTuna",
