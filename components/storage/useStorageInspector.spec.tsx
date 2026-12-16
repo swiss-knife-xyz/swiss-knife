@@ -9,6 +9,7 @@ import { parseStorageLayout } from "@/lib/storage/schema";
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   layout: vi.fn(),
+  infer: vi.fn(),
   saved: { ready: true, revision: 0 },
   ready: vi.fn(async () => {}),
   getBlock: vi.fn(),
@@ -25,6 +26,9 @@ vi.mock("@/lib/nameResolution", () => ({
 }));
 vi.mock("@/lib/storage/browser", () => ({
   createBrowserStorageSession: (...args: unknown[]) => mocks.create(...args),
+}));
+vi.mock("@/lib/storage/inference", () => ({
+  inferStorageScope: (...args: unknown[]) => mocks.infer(...args),
 }));
 vi.mock("@/lib/storage/layout", () => ({
   resolveStorageLayout: (...args: unknown[]) => mocks.layout(...args),
@@ -63,6 +67,7 @@ beforeEach(() => {
   };
   mocks.create.mockReset();
   mocks.layout.mockReset();
+  mocks.infer.mockReset().mockRejectedValue(new Error("Inference unavailable"));
   mocks.getBlock.mockImplementation(async ({ blockNumber = 10n }) => ({
     number: blockNumber,
     timestamp: blockNumber * 10n,
@@ -93,6 +98,7 @@ async function ready() {
 }
 it("reads root values and distinguishes a mapping container from decoded scalars", async () => {
   const hook = await ready();
+  expect(mocks.infer).not.toHaveBeenCalled();
   expect(hook.result.current.rows[0].value?.value).toBe("5");
   expect(hook.result.current.rows[1].value?.kind).toBe("mapping");
   expect(rpc.word).toHaveBeenCalledTimes(1);
@@ -885,4 +891,33 @@ it("auto-loads transaction links with an explicit or detected network", async ()
     expect(hook.result.current.transactionAutoLoad).toBe(true)
   );
   expect(hook.result.current.transactionInput?.chainId).toBe(8453);
+});
+
+it("keeps fallback inference outside verified artifacts", async () => {
+  mocks.layout.mockRejectedValue(new Error("No verified layout"));
+  mocks.infer.mockResolvedValue({
+    id: "inferred",
+    label: "Inferred",
+    root: "0",
+    provenance: "inferred",
+    truncated: true,
+    layout,
+  });
+  const { result } = await ready();
+  expect(mocks.infer).toHaveBeenCalledWith("0x6000", expect.anything());
+  expect(result.current.inspection?.scope?.provenance).toBe("inferred");
+  expect(result.current.activeArtifact).toBeUndefined();
+  expect(result.current.view).toBe("map");
+});
+it("skips inference on empty code", async () => {
+  rpc.code = async () => "0x";
+  const { result } = await ready();
+  expect(mocks.infer).not.toHaveBeenCalled();
+  expect(result.current.view).toBe("raw");
+});
+it("retains raw storage if inference fails", async () => {
+  mocks.layout.mockRejectedValue(new Error("No verified layout"));
+  const { result } = await ready();
+  expect(result.current.view).toBe("raw");
+  expect(result.current.notice).toContain("Inference unavailable");
 });

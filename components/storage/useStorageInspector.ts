@@ -24,6 +24,7 @@ import {
   resolveLocation,
   rootLocation,
 } from "@/lib/storage/access";
+import { inferStorageScope, type InferredScope } from "@/lib/storage/inference";
 import { decodeStorageValue } from "@/lib/storage/decode";
 import { importStorageLayout } from "@/lib/storage/schema";
 import {
@@ -58,6 +59,7 @@ export type Inspection = {
   code: CodeResolution;
   artifact?: LayoutArtifact;
   ownerArtifact?: LayoutArtifact;
+  inferred?: InferredScope;
   scope?: StorageScope;
 };
 const ownerPrefix = "owner:";
@@ -69,6 +71,7 @@ const ownerScope = (scope: StorageScope): StorageScope => ({
 export function inspectionScopes(context?: Inspection) {
   return [
     ...(context?.artifact?.scopes ?? []),
+    ...(context?.inferred ? [context.inferred] : []),
     ...(context?.ownerArtifact?.scopes.map(ownerScope) ?? []),
   ];
 }
@@ -567,7 +570,28 @@ export function useStorageInspector() {
       } catch (e) {
         if (layoutTask !== layoutRequest.current) return;
         controller.signal.throwIfAborted();
-        warning = message(e);
+        warning = [...code.warnings, message(e)].join(" ");
+        // Keep guesses local to this inspection, out of verified artifacts,
+        // transaction decoding, the indexer and persistent layout caches.
+        if (
+          code.code !== "0x" &&
+          !context.artifact &&
+          !input?.path?.scope.startsWith(ownerPrefix)
+        ) {
+          metadataSignal.throwIfAborted();
+          setNotice("Inferring storage from runtime bytecode…");
+          try {
+            context.inferred = await inferStorageScope(
+              code.code,
+              metadataSignal
+            );
+            context.scope = context.inferred;
+          } catch (error) {
+            warning += " " + message(error);
+          }
+          if (layoutTask !== layoutRequest.current) return;
+          metadataSignal.throwIfAborted();
+        }
       }
       if (
         input?.path?.scope.startsWith(ownerPrefix) &&

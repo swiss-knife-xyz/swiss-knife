@@ -1007,6 +1007,32 @@ export default function StoragePage({
                       scrollMarginTop="24px"
                       aria-label="Storage map results"
                     >
+                      {inspection.scope?.provenance === "inferred" &&
+                        view !== "raw" && (
+                          <Box
+                            role="note"
+                            mb={3}
+                            px={3}
+                            py={2}
+                            borderRadius="md"
+                            bg="rgba(237, 137, 54, 0.09)"
+                            fontSize="sm"
+                          >
+                            <Text
+                              as="span"
+                              fontWeight="semibold"
+                              color="orange.300"
+                            >
+                              Inferred from bytecode · Unverified
+                            </Text>{" "}
+                            <Text as="span" color="text.secondary">
+                              {inspection.inferred?.truncated &&
+                                "Analysis stopped early. "}
+                              Laymark estimates field locations and sizes. Names
+                              are generated and types are unknown.
+                            </Text>
+                          </Box>
+                        )}
                       {view === "raw" && rawLoading ? (
                         <StorageTableSkeleton />
                       ) : displayed.length ? (
@@ -1142,7 +1168,7 @@ export default function StoragePage({
                             ))}
                           </Box>
                         )}
-                        {(inspection.artifact || inspection.ownerArtifact) && (
+                        {activeArtifact && (
                           <Button
                             mt={3}
                             size="sm"
