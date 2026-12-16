@@ -9,7 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { ChakraProvider } from "@chakra-ui/react";
-import { StorageViews, type StorageRow } from "./StorageViews";
+import { formatMapField, StorageViews, type StorageRow } from "./StorageViews";
 afterEach(cleanup);
 const row: StorageRow = {
   id: "counter",
@@ -56,4 +56,21 @@ it("opens inline details from any table cell and toggles them with the keyboard"
   expect(entry.getAttribute("aria-expanded")).toBe("true");
   fireEvent.keyDown(entry, { key: "Enter" });
   expect(entry.getAttribute("aria-expanded")).toBe("false");
+});
+
+it("fits packed values before dropping the label or shortening the hex", () => {
+  const value = "0x0000000000000001";
+  const renderAt = (columns: number) =>
+    formatMapField("Variable #5", "bytes8", value, columns);
+  expect(renderAt(40)).toBe(`Variable #5 bytes8 = ${value}`);
+  expect(renderAt(32)).toBe(`Variable #5 = ${value}`);
+  expect(renderAt(18)).toBe(`Variable #5\n${value}`);
+  expect(renderAt(12)).toBe("Variable #5\n0x1");
+  expect(renderAt(5)).toBe("0x1");
+  expect(formatMapField("Variable #6", "bytes4", "0x00000000", 10)).toBe(
+    "0x00000000"
+  );
+  expect(formatMapField("Variable #6", "bytes4", "0xabcdef12", 7)).toBe(
+    "0xa…f12"
+  );
 });
