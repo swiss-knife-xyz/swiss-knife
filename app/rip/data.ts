@@ -28,6 +28,81 @@ export const archiveReviewedAt = "2026-12-15";
 
 export const shutdownProjects: ShutdownProject[] = [
   {
+    id: "lazy-summer-protocol",
+    name: "Lazy Summer Protocol",
+    category: "DeFi",
+    status: "Winding down",
+    announced: "2026-11-05",
+    dateNote:
+      "November 5 is when the orderly wind-down plan was posted for comment on the DAO forum, not a final vote. Vaults had already moved to withdraw-only mode in August. In the plan's informal forum poll, 78% backed a full wind-down; its closure steps are separate onchain proposals whose results were not all confirmed at review. A draft posted December 15 would permanently revoke all protocol roles and disconnect governance, with final execution targeted for around February 3, 2027.",
+    summary:
+      "Automated yield vaults governed by the Lazy Summer DAO and SUMR token holders, originally developed by the Summer.fi team. The DAO moved the vaults to withdraw-only mode and is working through a plan to return remaining assets and shut down governance.",
+    reason:
+      "Two Ethereum USDC vaults lost about $6.04 million in a July 6 exploit, after which Summer.fi's Labs company began winding down. The closure plan also cites governance itself as a remaining risk, following repeated malicious proposals.",
+    website: "https://summer.fi/",
+    logo: "/external/rip/summer-fi.svg",
+    sources: [
+      {
+        label: "Orderly wind-down and protocol closure plan",
+        url: "https://forum.summer.fi/t/rfc-orderly-wind-down-protocol-closure-final-distribution-governance-shutdown/932",
+        kind: "Primary",
+      },
+      {
+        label: "First wind-down proposal and forum poll results (SIP0.6)",
+        url: "https://forum.summer.fi/t/sip0-6-secure-the-protocol-for-the-wind-down-guardian-extension-legacy-role-removal-and-liquidity-withdrawal/940",
+        kind: "Primary",
+      },
+      {
+        label: "Draft final governance shutdown proposal (SIP0.7)",
+        url: "https://forum.summer.fi/t/sip0-7-final-governance-shutdown-revoke-all-remaining-roles-and-disconnect-governance/1006",
+        kind: "Primary",
+      },
+      {
+        label: "DAO recap of the exploit and move to withdraw-only vaults",
+        url: "https://forum.summer.fi/t/lazy-summer-governance-recap-july-2026/909",
+        kind: "Primary",
+      },
+    ],
+  },
+  {
+    id: "summer-fi",
+    name: "Summer.fi (formerly Oasis.app)",
+    category: "DeFi",
+    status: "Closed",
+    announced: "2026-07-15",
+    closed: "2026-08-31",
+    dateNote:
+      "August 31 is the announced end of the app. The official site confirms it is deactivated, but the exact switch-off day and the Labs company's final liquidation were not independently verified. The site remains available to exit Lazy Summer Protocol positions and claim rewards; that protocol is governed by its own DAO and listed separately. The original blog and X announcements were no longer accessible at review.",
+    summary:
+      "DeFi app for borrowing, leverage and automated yield. It began as MakerDAO's Oasis front end, became an independent company in 2021 and rebranded from Oasis.app to Summer.fi in 2023.",
+    reason:
+      "The team attributed the closure to the July 6 exploit of Lazy Summer Protocol, which it had developed. Reporting on the announcement said the team's own capital was among the losses, leaving no runway to rebuild.",
+    website: "https://summer.fi/",
+    logo: "/external/rip/summer-fi.svg",
+    sources: [
+      {
+        label: "Official app deactivation notice",
+        url: "https://summer.fi/",
+        kind: "Primary",
+      },
+      {
+        label: "Lazy Summer DAO recap confirming the Labs company wind-down",
+        url: "https://forum.summer.fi/t/lazy-summer-governance-recap-july-2026/909",
+        kind: "Primary",
+      },
+      {
+        label: "The Defiant report on the July 15 announcement",
+        url: "https://thedefiant.io/news/defi/summerfi-to-wind-down-after-seven-years-citing-exploit",
+        kind: "Reporting",
+      },
+      {
+        label: "ETH Daily report on the closure and August 31 app end",
+        url: "https://ethdaily.io/summerfi-makerdao-front-end-is-shutting-down",
+        kind: "Reporting",
+      },
+    ],
+  },
+  {
     id: "perpl",
     name: "Perpl",
     category: "Trading",

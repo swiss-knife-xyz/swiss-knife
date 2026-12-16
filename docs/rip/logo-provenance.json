@@ -717,6 +717,24 @@
         "https://pbs.twimg.com/profile_images/2065346474150334465/pxa9JMcL.jpg"
       ],
       "retrievedAt": "2026-12-15"
+    },
+    {
+      "id": "summer-fi",
+      "local": "/external/rip/summer-fi.svg",
+      "sources": [
+        "https://raw.githubusercontent.com/OasisDEX/summerfi-monorepo/e545cd289e3e7cfdcf6ae1bfad305be068aa8617/apps/earn-protocol/public/img/branding/dot-dark.svg"
+      ],
+      "retrievedAt": "2026-12-15",
+      "note": "Canvas padded to a 400x400 square so the mark is not clipped by the rounded tile; paths and colors are unchanged."
+    },
+    {
+      "id": "lazy-summer-protocol",
+      "local": "/external/rip/summer-fi.svg",
+      "sources": [
+        "https://raw.githubusercontent.com/OasisDEX/summerfi-monorepo/e545cd289e3e7cfdcf6ae1bfad305be068aa8617/apps/earn-protocol/public/img/branding/dot-dark.svg"
+      ],
+      "retrievedAt": "2026-12-15",
+      "note": "Uses the shared Summer.fi brand mark. Canvas padded to a 400x400 square so the mark is not clipped by the rounded tile; paths and colors are unchanged."
     }
   ],
   "failedDownloads": []

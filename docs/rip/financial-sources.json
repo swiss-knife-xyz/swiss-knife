@@ -759,5 +759,33 @@
         }
       ]
     }
+  },
+  "summer-fi": {
+    "manualFunding": {
+      "entity": "Oasis.app / Summer.fi",
+      "scopeNote": "Company rounds raised as Oasis.app, before the Summer.fi rebrand; not attributed to the DAO-governed Lazy Summer Protocol. The Series A was received in cash and crypto. Some profiles date the same $6 million Series A to August 2023; it is counted once at its April 2022 announcement. Only sourced rounds are summed; this is not a verified lifetime total. Dates are announcement/reporting dates, not exact closing dates.",
+      "rounds": [
+        {
+          "date": "2022-04-14",
+          "amountUsd": 6000000,
+          "round": "Series A",
+          "source": {
+            "url": "https://siliconangle.com/2022/04/15/oasis-app-raises-6m-expand-web3-decentralized-finance-platform/",
+            "label": "SiliconANGLE Oasis.app funding report",
+            "kind": "Reporting"
+          }
+        },
+        {
+          "date": "2021-06",
+          "amountUsd": 5000000,
+          "round": "Seed",
+          "source": {
+            "url": "https://siliconangle.com/2022/04/15/oasis-app-raises-6m-expand-web3-decentralized-finance-platform/",
+            "label": "SiliconANGLE Oasis.app funding report",
+            "kind": "Reporting"
+          }
+        }
+      ]
+    }
   }
 }
