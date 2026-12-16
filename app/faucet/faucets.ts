@@ -26,6 +26,8 @@ export interface FaucetEntry {
   token: string;
   amount: string;
   cooldownHours: number;
+  sharedCooldown?: boolean;
+  privacyNote?: string;
   category: FaucetCategory;
   reliability: FaucetReliability;
   requirement: string;
@@ -145,12 +147,15 @@ export const faucets: FaucetEntry[] = [
     token: "ETH",
     amount: "0.025 ETH every 24h",
     cooldownHours: 24,
+    sharedCooldown: true,
+    privacyNote:
+      "SellPolia stores your Telegram ID and username with your recipient wallet address.",
     category: "ethereum",
     reliability: "community",
     requirement:
-      "Telegram verification via bot deep link; one claim per Telegram account and per address every 24h",
+      "Telegram bot verification required. Each Telegram account and each address can claim once every 24 hours across all networks.",
     notes:
-      "Free faucet with one 0.025 ETH drip per 24h, delivered on Ethereum Sepolia or any of 16 L2 testnets chosen at claim time.",
+      "Choose one available network per claim. The free faucet also advertises paid testnet ETH delivery.",
     tags: [
       "sellpolia",
       "ethereum",
