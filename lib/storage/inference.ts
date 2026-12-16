@@ -9,9 +9,9 @@ export type InferredScope = StorageScope & {
 
 const kinds = {
   scalar: "Field",
-  map: "Mapping base",
-  dyn_array: "Array length",
-  bytes: "Bytes/string base",
+  map: "Mapping",
+  dyn_array: "Array",
+  bytes: "Bytes/string",
 };
 
 // Represent only the physical bytes. A mapping's key/value types and an
@@ -53,7 +53,9 @@ export function inferredScope(result: {
       encoding: "inplace",
       numberOfBytes: String(width),
     };
-    return { label: kinds[kind] + " " + (i + 1), slot, offset, type };
+    const suffix = kind === "dyn_array" ? " (length)" : "";
+    const label = `${kinds[kind]} #${i + 1}${suffix}`;
+    return { label, slot, offset, type };
   });
   return {
     id: "inferred",

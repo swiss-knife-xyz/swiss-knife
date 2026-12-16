@@ -52,6 +52,8 @@ it("preserves packing and only shows raw container words", () => {
     variables: [
       field,
       { slot: slotHex(2n), width: 32, offset: 0, kind: "map" },
+      { slot: slotHex(3n), width: 32, offset: 0, kind: "dyn_array" },
+      { slot: slotHex(4n), width: 32, offset: 0, kind: "bytes" },
     ],
   });
   expect(scope).toMatchObject({ truncated: true, provenance: "inferred" });
@@ -59,6 +61,12 @@ it("preserves packing and only shows raw container words", () => {
     offset: 12,
     type: "bytes20",
   });
+  expect(scope.layout.storage.map(({ label }) => label)).toEqual([
+    "Field #1",
+    "Mapping #2",
+    "Array #3 (length)",
+    "Bytes/string #4",
+  ]);
   expect(scope.layout.types.bytes32.encoding).toBe("inplace");
   expect(() =>
     inferredScope({ truncated: false, variables: [{ ...field, width: 21 }] })
