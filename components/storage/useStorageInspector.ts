@@ -310,10 +310,19 @@ export function useStorageInspector() {
     }
   }
   function changeView(next: StorageView) {
+    // Map and Table share declarations. Raw selects entire storage words.
+    if ((next === "raw") !== (view === "raw")) {
+      choose();
+      setRawRequest(undefined);
+    }
     setView(next);
     if (modeRef.current !== "contract" || !inspection) return;
     const url = new URL(window.location.href);
     url.searchParams.set("view", next);
+    if (next === "raw") {
+      url.hash = "";
+      url.searchParams.delete("compareBlock");
+    }
     window.history.replaceState(null, "", url.toString());
   }
   function changeRawTab(next: "table" | "custom") {
@@ -391,7 +400,7 @@ export function useStorageInspector() {
     ]);
     active.current = controller;
     const request = ++generation.current;
-    operation.current++;
+    const selectionTask = ++operation.current;
     setRecent([]);
     setLoading(true);
     setBusy(false);
@@ -647,7 +656,12 @@ export function useStorageInspector() {
       setNotice(warning);
       setAddress(resolved);
       if (!context.scope) setView("raw");
-      if (input?.path && context.scope?.id === input.path.scope) {
+      if (
+        input?.path &&
+        input.view !== "raw" &&
+        context.scope?.id === input.path.scope &&
+        selectionTask === operation.current
+      ) {
         const action = session.action();
         const location = await resolveLocation(
           context.scope.layout,
@@ -658,7 +672,10 @@ export function useStorageInspector() {
         );
         await action.finish();
         const [row] = await readRows(context, [location]);
-        if (request === generation.current) {
+        if (
+          request === generation.current &&
+          selectionTask === operation.current
+        ) {
           setSelected(row);
           if (input.compareBlock)
             await compareSelection(row, context, input.compareBlock);

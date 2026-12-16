@@ -921,3 +921,46 @@ it("retains raw storage if inference fails", async () => {
   expect(result.current.view).toBe("raw");
   expect(result.current.notice).toContain("Inference unavailable");
 });
+
+it("keeps packed selections between Map and Table but separates Raw selections", async () => {
+  mocks.layout.mockRejectedValue(new Error("No verified layout"));
+  mocks.infer.mockResolvedValue({
+    id: "inferred",
+    provenance: "inferred",
+    root: "0",
+    layout: parseStorageLayout({
+      storage: [
+        { label: "Variable #5", slot: "3", offset: 20, type: "bytes8" },
+      ],
+      types: {
+        bytes8: { label: "bytes8", encoding: "inplace", numberOfBytes: "8" },
+      },
+    }),
+  });
+  const { result } = await ready();
+  act(() => result.current.setView("raw"));
+  act(() => result.current.setRawTab("custom"));
+  act(() => result.current.setView("map"));
+  act(() => result.current.choose(result.current.rows[0]));
+  act(() => result.current.setView("table"));
+  expect(result.current.selected?.location.offset).toBe(20);
+  act(() => result.current.setView("raw"));
+  expect(result.current.rawTab).toBe("custom");
+  expect(result.current.selected).toBeUndefined();
+  await act(async () => result.current.rawRead({ slot: "3" }));
+  expect(result.current.selected?.location.type).toBe("bytes32");
+  act(() => result.current.setView("map"));
+  expect(result.current.selected).toBeUndefined();
+});
+
+it("does not restore a layout selection from an old Raw link", async () => {
+  const path = { version: 1, scope: "root", declaration: 0, steps: [] };
+  window.history.replaceState(
+    null,
+    "",
+    `/storage?address=${address}&chainId=1&view=raw&rawTab=custom#${new URLSearchParams({ path: JSON.stringify(path) })}`
+  );
+  const { result } = renderHook(() => useStorageInspector());
+  await waitFor(() => expect(result.current.rows).toHaveLength(2));
+  expect(result.current.selected).toBeUndefined();
+});
