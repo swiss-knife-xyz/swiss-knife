@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import type { InterfaceAbi } from "ethers";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { ExternalLinkIcon } from "@chakra-ui/icons";
@@ -50,10 +51,10 @@ const TraceCallTree = dynamic(() =>
     (module) => module.TraceCallTree
   )
 );
-const TraceCallDetails = dynamic(
+const TraceCallDetails = memo(dynamic(
   () => import("@/components/tracer/TraceCallDetails")
-);
-const StorageTransaction = dynamic(() => import("@/components/storage/StorageTransaction").then(m => m.StorageTransaction));
+));
+const StorageTransaction = memo(dynamic(() => import("@/components/storage/StorageTransaction").then(m => m.StorageTransaction)));
 type Result = { document: TraceDocument; source: string; sequence: number; snapshot?: TraceExampleSnapshot };
 
 export default function TracerPage() {
@@ -91,6 +92,16 @@ export default function TracerPage() {
     result?.snapshot?.abis,
     result?.snapshot?.entries
   );
+  const selectCall = useCallback((call: TraceCall, rolledBack: boolean) => {
+    setSelection({ call, rolledBack });
+    if (window.innerWidth < 1280)
+      inspector.current?.scrollIntoView({ behavior: "instant", block: "start" });
+  }, []);
+  const { setAbi, enqueue } = decoding;
+  const applyAbi = useCallback(async (address: string, abi: InterfaceAbi) => {
+    await setAbi(address, abi);
+    if (selection) enqueue([selection.call], true);
+  }, [setAbi, enqueue, selection]);
   const rpcKey = getRpcUrlsForChain(chainId).join("\n");
   const clear = useCallback(() => {
     ++request.current;
@@ -573,6 +584,7 @@ export default function TracerPage() {
         }}
       />
       {loading && <TraceResultSkeleton />}
+      <Suspense fallback={<TraceResultSkeleton />}>
       {result && selection ? (
         <ExampleSnapshotContext.Provider key={result.sequence} value={result.snapshot ?? null}>
         <Box>
@@ -627,14 +639,7 @@ export default function TracerPage() {
               completed={decoding.completed}
               requested={decoding.requested}
               defaultExpanded={!!result.snapshot}
-              onSelect={(call, rolledBack) => {
-                setSelection({ call, rolledBack });
-                if (window.innerWidth < 1280)
-                  inspector.current?.scrollIntoView({
-                    behavior: "instant",
-                    block: "start",
-                  });
-              }}
+              onSelect={selectCall}
             />
             <Box
               ref={inspector}
@@ -649,19 +654,19 @@ export default function TracerPage() {
                 chainId={result.document.chainId}
                 rolledBack={selection.rolledBack}
                 entry={decoding.entries[selection.call.id]}
-                onAbi={async (address, abi) => {
-                  await decoding.setAbi(address, abi);
-                  decoding.enqueue([selection.call], true);
-                }}
+                onAbi={applyAbi}
               />
             </Box>
           </Box>
         </Box>
         {result.document.chainId && result.document.transactionHash && !result.snapshot && (
-          <StorageTransaction key={result.sequence} chainId={result.document.chainId} transactionHash={result.document.transactionHash} />
+          <Suspense fallback={null}>
+            <StorageTransaction key={result.sequence} chainId={result.document.chainId} transactionHash={result.document.transactionHash} />
+          </Suspense>
         )}
         </ExampleSnapshotContext.Provider>
       ) : null}
+      </Suspense>
     </Box>
   );
 }

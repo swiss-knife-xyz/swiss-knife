@@ -107,3 +107,26 @@ it("keeps other contracts' decoded results when a single ABI is overridden", asy
   expect(store.getSnapshot().entries["1"]).toBe(unrelated);
   unsubscribe();
 });
+
+it("batches cached decoding updates and yields between groups of calls", async () => {
+  vi.useFakeTimers();
+  try {
+    const decode = vi.fn(async () => result);
+    const store = createTraceDecodeStore(1, {}, async () => ({
+      createTraceDecoder: () => ({ decode, setAbi: vi.fn() }),
+    }));
+    const listener = vi.fn();
+    const unsubscribe = store.subscribe(listener);
+    const initial = store.getSnapshot();
+    store.enqueue(Array.from({ length: 100 }, (_, i) => call(String(i))));
+    await flush();
+    expect(decode.mock.calls.length).toBeLessThan(100);
+    await vi.runAllTimersAsync();
+    expect(store.getSnapshot().completed).toBe(100);
+    expect(initial.entries).toEqual({});
+    expect(listener.mock.calls.length).toBeLessThan(10);
+    unsubscribe();
+  } finally {
+    vi.useRealTimers();
+  }
+});

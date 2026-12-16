@@ -9,7 +9,7 @@ import {
   act,
 } from "@testing-library/react";
 import { ChakraProvider } from "@chakra-ui/react";
-const mocks = vi.hoisted(() => ({ fetch: vi.fn(), wait: vi.fn() }));
+const mocks = vi.hoisted(() => ({ fetch: vi.fn(), wait: vi.fn(), renderTree: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
@@ -70,7 +70,7 @@ vi.mock("next/dynamic", () => ({
   default:
     () =>
     ({ root }: { root?: unknown }) =>
-      root ? <div>Loaded call tree</div> : null,
+      root ? <div>{mocks.renderTree()}Loaded call tree</div> : null,
 }));
 import TracerPage from "./TracerPage";
 import { demoTrace } from "@/lib/tracer/demo";
@@ -392,4 +392,22 @@ it("infers and fetches an explorer transaction URL without an explicit chain par
   mount();
   await waitFor(() => expect(mocks.fetch).toHaveBeenCalledTimes(1));
   expect(mocks.fetch.mock.calls[0].slice(0, 2)).toEqual([8453, hash]);
+});
+
+it("keeps the form and skeleton visible until the lazy call tree is ready", async () => {
+  let release!: () => void;
+  const chunk = new Promise<void>((resolve) => { release = resolve; });
+  mocks.renderTree.mockImplementation(() => { throw chunk; });
+  mount();
+  const input = screen.getByRole("textbox", { name: "Transaction hash or explorer URL" });
+  fireEvent.paste(input, {
+    clipboardData: { getData: () => `https://basescan.org/tx/${hash}` },
+  });
+  await waitFor(() => expect(mocks.renderTree).toHaveBeenCalled());
+  expect(screen.getByRole("status", { name: "Tracing transaction" })).toBeTruthy();
+  expect(screen.getByRole("textbox", { name: "Transaction hash or explorer URL" })).toBe(input);
+  mocks.renderTree.mockReset();
+  await act(async () => { release(); });
+  expect(await screen.findByText("Loaded call tree")).toBeTruthy();
+  expect(screen.queryByRole("status", { name: "Tracing transaction" })).toBeNull();
 });

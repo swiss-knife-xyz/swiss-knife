@@ -277,3 +277,35 @@ it("shows decoded arguments, returns, custom errors and positioned events direct
     ui.container.querySelector('[data-trace-log="0.2.0"]')!.textContent
   ).toContain("Transfer(value: 7)");
 });
+
+it("windows wide traces and decodes the current rows with their sticky ancestors", () => {
+  const root = normalizeTrace({
+    type: "CALL",
+    from,
+    calls: [{
+      type: "CALL",
+      from,
+      calls: Array.from({ length: 2132 }, () => ({ type: "CALL", from })),
+    }],
+  }).call;
+  const enqueue = vi.fn();
+  const { container } = render(
+    <ChakraProvider>
+      <TraceCallTree root={root} selectedId="0" onSelect={() => {}} onVisibleCalls={enqueue} />
+    </ChakraProvider>
+  );
+  const scroll = container.querySelector<HTMLElement>("[data-trace-scroll]")!;
+  const ids = () => [...scroll.querySelectorAll("[data-trace-call]")].map(
+    (node) => node.getAttribute("data-trace-call")
+  );
+  expect(ids()).toContain("0.0.0");
+  expect(ids().length).toBeLessThan(60);
+  Object.defineProperty(scroll, "clientHeight", { value: 600 });
+  fireEvent.scroll(scroll, { target: { scrollTop: 84800 } });
+  expect(ids().slice(0, 2)).toEqual(["0", "0.0"]);
+  expect(ids()).not.toContain("0.0.0");
+  expect(ids()).toContain("0.0.2131");
+  expect(enqueue.mock.lastCall?.[0].map(({ id }: { id: string }) => id)).toEqual(ids());
+  fireEvent.scroll(scroll, { target: { scrollTop: 0 } });
+  expect(ids()).toContain("0.0.0");
+});

@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  memo,
+  Suspense,
+  useCallback,
+  useLayoutEffect,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Box,
   Button,
@@ -11,6 +20,13 @@ import {
   Spinner,
   Switch,
 } from "@chakra-ui/react";
+import {
+  HEADER_HEIGHT,
+  LOG_HEIGHT,
+  layoutTrace,
+  windowTrace,
+  type WindowBranch,
+} from "./traceWindow";
 import { TreeBranchHeader } from "@/components/tree/TreeBranchHeader";
 import { TraceBadge, callColors } from "./TraceBadge";
 import { formatTraceValue } from "@/lib/tracer/format";
@@ -112,21 +128,63 @@ export function TraceCallTree({
     }
     return ids;
   }, [shownCalls, query, failuresOnly, entries]);
-  const visibleCalls = useMemo(
+  const [parameterHeights, setParameterHeights] = useState(
+    new Map<string, number>()
+  );
+  const measure = useCallback((id: string, height: number) => {
+    setParameterHeights((previous) =>
+      previous.get(id) === height ? previous : new Map(previous).set(id, height)
+    );
+  }, []);
+  const layout = useMemo(
     () =>
-      shownCalls
-        .filter((call) => {
-          if (visible) return visible.has(call.id);
-          const parts = call.id.split(".");
-          parts.pop();
-          while (parts.length) {
-            if (collapsed.has(parts.join("."))) return false;
-            parts.pop();
-          }
-          return true;
-        })
-        .slice(0, 200),
-    [shownCalls, visible, collapsed]
+      layoutTrace(
+        root,
+        collapsed,
+        visible,
+        showStaticCalls,
+        failuresOnly,
+        showParameters ? parameterHeights : undefined
+      ),
+    [
+      root,
+      collapsed,
+      visible,
+      showStaticCalls,
+      failuresOnly,
+      showParameters,
+      parameterHeights,
+    ]
+  );
+  const [viewport, setViewport] = useState({ top: 0, height: 900 });
+  useLayoutEffect(() => {
+    const element = scrollRef.current!;
+    function update() {
+      // Move in blocks so most scroll events need no React work.
+      const top = Math.floor(element.scrollTop / 240) * 240;
+      const height = element.clientHeight;
+      setViewport((prev) =>
+        prev.top === top && prev.height === height ? prev : { top, height }
+      );
+    }
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    observer?.observe(element);
+    element.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => {
+      observer?.disconnect();
+      element.removeEventListener("scroll", update);
+    };
+  }, []);
+  const { tree, calls: visibleCalls } = useMemo(
+    () =>
+      windowTrace(
+        layout,
+        viewport.top - 480,
+        viewport.top + viewport.height + 720
+      ),
+    [layout, viewport]
   );
   useEffect(() => {
     onVisibleCalls?.(visibleCalls);
@@ -165,156 +223,75 @@ export function TraceCallTree({
     });
     return () => cancelAnimationFrame(frame);
   }, [collapsed]);
-  function toggle(id: string) {
-    pendingReveal.current = !visible && collapsed.has(id) ? id : null;
-    setCollapsed((previous) => {
-      const next = new Set(previous);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  }
+  const toggle = useCallback(
+    (id: string) => {
+      pendingReveal.current = !visible && collapsed.has(id) ? id : null;
+      setCollapsed((previous) => {
+        const next = new Set(previous);
+        next.has(id) ? next.delete(id) : next.add(id);
+        return next;
+      });
+    },
+    [visible, collapsed]
+  );
   function branch(
-    call: TraceCall,
+    node: WindowBranch,
     level: number,
     ancestorFailed: boolean
   ): React.ReactNode {
-    if (!showStaticCalls && call.type === "STATICCALL") return null;
-    if (visible && !visible.has(call.id)) return null;
+    const { call, open } = node;
     const rolledBack = ancestorFailed || !!call.error;
-    const open = !!visible || !collapsed.has(call.id);
     const entry = entries[call.id];
     const decoded = entry?.data;
-    const precompile = tracePrecompile(call);
-    const contractName = precompile ? "Precompiled" : decoded?.contractName;
-    const functionName = decoded?.input
-      ? getDisplayFunctionName(
-          decoded.input.functionName,
-          decoded.input.guessedFunctionName
-        ).name
-      : undefined;
-    const displayedLogs = call.logs.slice(0, 50);
-    function logsAt(position?: number) {
-      if (failuresOnly && !call.error) return null;
-      return displayedLogs.map((log, index) => {
-        if (log.position !== position) return null;
-        const event = decoded?.logs[index];
-        return (
-          <Box
-            key={`log-${index}`}
-            px={3}
-            py={1.5}
-            fontFamily="mono"
-            fontSize="xs"
-            overflowX="auto"
-            whiteSpace="nowrap"
-            color={rolledBack ? "orange.300" : "purple.200"}
-            data-trace-log={`${call.id}.${index}`}
-          >
-            <Text as="span" color="text.tertiary" mr={2}>
-              emit
+    function logRow(index: number) {
+      const log = call.logs[index];
+      const event = decoded?.logs[index];
+      return (
+        <Box
+          key={`log-${index}`}
+          px={3}
+          h={LOG_HEIGHT + "px"}
+          lineHeight={LOG_HEIGHT + "px"}
+          fontFamily="mono"
+          fontSize="xs"
+          overflowX="auto"
+          overflowY="hidden"
+          sx={{
+            scrollbarWidth: "none",
+            "&::-webkit-scrollbar": { display: "none" },
+          }}
+          whiteSpace="nowrap"
+          color={rolledBack ? "orange.300" : "purple.200"}
+          data-trace-log={`${call.id}.${index}`}
+        >
+          <Text as="span" color="text.tertiary" mr={2}>
+            emit
+          </Text>
+          {event
+            ? `${event.eventName}(${previewArgs(event.args)})`
+            : `${log.topics[0]?.slice(0, 10) ?? "LOG0"}(${log.data === "0x" ? "" : `${log.data.slice(0, 26)}…`})`}
+          {log.position === undefined && (
+            <Text as="span" color="text.tertiary" ml={2}>
+              order unavailable
             </Text>
-            {event
-              ? `${event.eventName}(${previewArgs(event.args)})`
-              : `${log.topics[0]?.slice(0, 10) ?? "LOG0"}(${log.data === "0x" ? "" : `${log.data.slice(0, 26)}…`})`}
-            {log.position === undefined && (
-              <Text as="span" color="text.tertiary" ml={2}>
-                order unavailable
-              </Text>
-            )}
-          </Box>
-        );
-      });
+          )}
+        </Box>
+      );
     }
     return (
-      <Box key={call.id} data-trace-call={call.id} mb={1}>
-        <TreeBranchHeader
-          id={call.id}
+      <div key={call.id} data-trace-call={call.id} style={{ paddingBottom: 4 }}>
+        <CallHeader
+          call={call}
+          entry={entry}
           level={level}
-          label={`${call.type} ${call.to ?? "contract creation"}`}
           open={open}
-          toggle={toggle}
-          onActivate={() => onSelect(call, rolledBack)}
-          activationLabel={`Select call ${call.id}`}
-          rowHeight={36}
           selected={selectedId === call.id}
-          expandable={
-            call.calls.length > 0 || call.logs.length > 0 || showParameters
-          }
-        >
-          <TraceBadge color={callColors[call.type]}>{call.type}</TraceBadge>
-          <Text
-            as="span"
-            fontSize="xs"
-            fontFamily="mono"
-            color={functionName ? "green.300" : "text.secondary"}
-          >
-            <Text as="span" color="blue.200" title={call.to}>
-              {contractName || (call.to ? shortAddress(call.to) : "Contract creation")}
-            </Text>
-            {functionName ? "." : " "}
-            {functionName ? (
-              <>
-                {functionName}
-                <Text as="span" color="text.primary">
-                  ({previewArgs(decoded!.input!.args)})
-                </Text>
-              </>
-            ) : precompile ? (
-              <Text as="span" color="text.secondary">{precompile}</Text>
-            ) : call.type.startsWith("CREATE") ? (
-              "initcode"
-            ) : call.input === "0x" ? (
-              "call()"
-            ) : (
-              call.input.slice(0, 10)
-            )}
-            {decoded?.inputInferred && (
-              <Text as="span" color="orange.300" ml={1} title={decoded.note}>
-                ~
-              </Text>
-            )}
-            <Text as="span" color={call.error ? "red.300" : "cyan.200"} ml={2}>
-              →{" "}
-              {call.error
-                ? decoded?.revert
-                  ? `${decoded.revert.functionName}(${previewArgs(decoded.revert.args)})`
-                  : call.revertReason || "revert"
-                : decoded?.outputs !== undefined
-                  ? `(${previewArgs(decoded.outputs)})`
-                  : call.output === "0x"
-                    ? "()"
-                    : `${call.output.slice(0, 18)}${call.output.length > 18 ? "…" : ""}`}
-              {decoded?.outputsInferred && (
-                <Text
-                  as="span"
-                  color="orange.300"
-                  ml={1}
-                  title="Inferred return types"
-                >
-                  ~
-                </Text>
-              )}
-            </Text>
-          </Text>
-          {entry?.status === "loading" && (
-            <Spinner size="xs" color="text.tertiary" />
-          )}
-          {call.value && BigInt(call.value) > 0n && (
-            <Text fontSize="xs" color="text.secondary" fontFamily="mono">
-              {formatTraceValue(call.value, chainId)}
-            </Text>
-          )}
-          {call.error ? (
-            <TraceBadge color="red.300">Reverted</TraceBadge>
-          ) : ancestorFailed ? (
-            <TraceBadge color="orange.300">Rolled back</TraceBadge>
-          ) : null}
-          {call.gasUsed !== undefined && (
-            <Text fontSize="xs" color="text.secondary" fontFamily="mono">
-              {BigInt(call.gasUsed).toLocaleString()} gas
-            </Text>
-          )}
-        </TreeBranchHeader>
+          ancestorFailed={ancestorFailed}
+          showParameters={showParameters}
+          chainId={chainId}
+          toggle={toggle}
+          onSelect={onSelect}
+        />
         {open &&
           (call.calls.length > 0 ||
             call.logs.length > 0 ||
@@ -331,37 +308,38 @@ export function TraceCallTree({
               borderColor="whiteAlpha.100"
             >
               {showParameters && decoded && (
-                <Box
-                  p={3}
-                  position="relative"
-                  zIndex={0}
-                  sx={{ "--tree-sticky-offset": `${(level + 1) * 36}px` }}
-                  data-trace-parameters={call.id}
-                >
-                  <TraceDecodedValues
-                    resolveAddresses={false}
-                    call={call}
-                    decoded={decoded}
-                    chainId={chainId}
-                  />
-                </Box>
+                <Parameters id={call.id} level={level} measure={measure}>
+                  <Suspense fallback={<Spinner size="xs" />}>
+                    <TraceDecodedValues
+                      resolveAddresses={false}
+                      call={call}
+                      decoded={decoded}
+                      chainId={chainId}
+                    />
+                  </Suspense>
+                </Parameters>
               )}
-              {logsAt(0)}
-              {call.calls.map((child, index) => (
-                <Box key={child.id}>
-                  {branch(child, level + 1, rolledBack)}
-                  {logsAt(index + 1)}
-                </Box>
-              ))}
-              {logsAt(undefined)}
+              {node.before > 0 && <div style={{ height: node.before }} />}
+              {node.children.map((child) =>
+                "call" in child
+                  ? branch(child, level + 1, rolledBack)
+                  : logRow(child.index)
+              )}
+              {node.after > 0 && <div style={{ height: node.after }} />}
               {call.logs.length > 50 && (
-                <Text fontSize="xs" color="text.secondary" px={3} py={1}>
+                <Text
+                  fontSize="xs"
+                  color="text.secondary"
+                  px={3}
+                  h={LOG_HEIGHT + "px"}
+                  lineHeight={LOG_HEIGHT + "px"}
+                >
                   +{call.logs.length - 50} logs in call details
                 </Text>
               )}
             </Box>
           )}
-      </Box>
+      </div>
     );
   }
   const failed = shownCalls.filter((call) => call.error).length;
@@ -420,7 +398,9 @@ export function TraceCallTree({
             alignItems="center"
             h={6}
             lineHeight={5}
-            sx={{ "& .chakra-switch__track[data-checked]": { bg: "purple.300" } }}
+            sx={{
+              "& .chakra-switch__track[data-checked]": { bg: "purple.300" },
+            }}
           >
             Static calls
           </Switch>
@@ -494,9 +474,171 @@ export function TraceCallTree({
             No matching calls.
           </Text>
         ) : (
-          branch(root, 0, false)
+          branch(tree, 0, false)
         )}
       </Box>
     </Box>
   );
 }
+
+function Parameters({
+  id,
+  level,
+  measure,
+  children,
+}: {
+  id: string;
+  level: number;
+  measure: (id: string, height: number) => void;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = ref.current!;
+    const update = () => measure(id, element.offsetHeight);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [id, measure]);
+  return (
+    <Box
+      ref={ref}
+      p={3}
+      position="relative"
+      zIndex={0}
+      sx={{ "--tree-sticky-offset": `${(level + 1) * HEADER_HEIGHT}px` }}
+      data-trace-parameters={id}
+    >
+      {children}
+    </Box>
+  );
+}
+
+const CallHeader = memo(function CallHeader({
+  call,
+  entry,
+  level,
+  open,
+  selected,
+  ancestorFailed,
+  showParameters,
+  chainId,
+  toggle,
+  onSelect,
+}: {
+  call: TraceCall;
+  entry?: TraceDecodeEntry;
+  level: number;
+  open: boolean;
+  selected: boolean;
+  ancestorFailed: boolean;
+  showParameters: boolean;
+  chainId?: number;
+  toggle: (id: string) => void;
+  onSelect: (call: TraceCall, rolledBack: boolean) => void;
+}) {
+  const rolledBack = ancestorFailed || !!call.error;
+  const decoded = entry?.data;
+  const precompile = tracePrecompile(call);
+  const contractName = precompile ? "Precompiled" : decoded?.contractName;
+  const functionName = decoded?.input
+    ? getDisplayFunctionName(
+        decoded.input.functionName,
+        decoded.input.guessedFunctionName
+      ).name
+    : undefined;
+  return (
+    <TreeBranchHeader
+      id={call.id}
+      level={level}
+      label={`${call.type} ${call.to ?? "contract creation"}`}
+      open={open}
+      toggle={toggle}
+      onActivate={() => onSelect(call, rolledBack)}
+      activationLabel={`Select call ${call.id}`}
+      rowHeight={HEADER_HEIGHT}
+      selected={selected}
+      expandable={
+        call.calls.length > 0 || call.logs.length > 0 || showParameters
+      }
+    >
+      <TraceBadge color={callColors[call.type]}>{call.type}</TraceBadge>
+      <Text
+        as="span"
+        fontSize="xs"
+        fontFamily="mono"
+        color={functionName ? "green.300" : "text.secondary"}
+      >
+        <Text as="span" color="blue.200" title={call.to}>
+          {contractName ||
+            (call.to ? shortAddress(call.to) : "Contract creation")}
+        </Text>
+        {functionName ? "." : " "}
+        {functionName ? (
+          <>
+            {functionName}
+            <Text as="span" color="text.primary">
+              ({previewArgs(decoded!.input!.args)})
+            </Text>
+          </>
+        ) : precompile ? (
+          <Text as="span" color="text.secondary">
+            {precompile}
+          </Text>
+        ) : call.type.startsWith("CREATE") ? (
+          "initcode"
+        ) : call.input === "0x" ? (
+          "call()"
+        ) : (
+          call.input.slice(0, 10)
+        )}
+        {decoded?.inputInferred && (
+          <Text as="span" color="orange.300" ml={1} title={decoded.note}>
+            ~
+          </Text>
+        )}
+        <Text as="span" color={call.error ? "red.300" : "cyan.200"} ml={2}>
+          →{" "}
+          {call.error
+            ? decoded?.revert
+              ? `${decoded.revert.functionName}(${previewArgs(decoded.revert.args)})`
+              : call.revertReason || "revert"
+            : decoded?.outputs !== undefined
+              ? `(${previewArgs(decoded.outputs)})`
+              : call.output === "0x"
+                ? "()"
+                : `${call.output.slice(0, 18)}${call.output.length > 18 ? "…" : ""}`}
+          {decoded?.outputsInferred && (
+            <Text
+              as="span"
+              color="orange.300"
+              ml={1}
+              title="Inferred return types"
+            >
+              ~
+            </Text>
+          )}
+        </Text>
+      </Text>
+      {entry?.status === "loading" && (
+        <Spinner size="xs" color="text.tertiary" />
+      )}
+      {call.value && BigInt(call.value) > 0n && (
+        <Text fontSize="xs" color="text.secondary" fontFamily="mono">
+          {formatTraceValue(call.value, chainId)}
+        </Text>
+      )}
+      {call.error ? (
+        <TraceBadge color="red.300">Reverted</TraceBadge>
+      ) : ancestorFailed ? (
+        <TraceBadge color="orange.300">Rolled back</TraceBadge>
+      ) : null}
+      {call.gasUsed !== undefined && (
+        <Text fontSize="xs" color="text.secondary" fontFamily="mono">
+          {BigInt(call.gasUsed).toLocaleString()} gas
+        </Text>
+      )}
+    </TreeBranchHeader>
+  );
+});

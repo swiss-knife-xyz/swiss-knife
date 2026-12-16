@@ -39,7 +39,22 @@ export function createTraceDecodeStore(
     (decoder ??= loader().then((module) =>
       module.createTraceDecoder(chainId, abis)
     ));
-  function publish(entries: Record<string, TraceDecodeEntry>) {
+  // Cached decodes can finish hundreds of calls in one microtask chain.
+  // Copy the entries once per batch and publish one immutable React snapshot.
+  let pending: TraceDecodeSnapshot["entries"] | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  function edit() {
+    if (!pending) {
+      pending = { ...snapshot.entries };
+      timer = setTimeout(publish, 50);
+    }
+    return pending;
+  }
+  function publish() {
+    if (!pending) return;
+    clearTimeout(timer);
+    const entries = pending;
+    pending = undefined;
     snapshot = {
       entries,
       requested: Object.keys(entries).length,
@@ -49,28 +64,41 @@ export function createTraceDecodeStore(
     };
     listeners.forEach((listener) => listener());
   }
+  let launched = 0;
+  let yielding = false;
   function pump() {
+    if (yielding) return;
+    if (!active && (!queue.length || !listeners.size)) {
+      launched = 0;
+      publish();
+      return;
+    }
     while (listeners.size && active < 3 && queue.length) {
+      // Give scrolling and paint a turn even if every decoder promise is cached.
+      if (launched === 12) {
+        yielding = true;
+        setTimeout(() => {
+          yielding = false;
+          launched = 0;
+          pump();
+        }, 0);
+        return;
+      }
+      launched++;
       const call = queue.shift()!;
       const version = versions.get(call.id) ?? 0;
       active++;
-      publish({ ...snapshot.entries, [call.id]: { status: "loading" } });
+      edit()[call.id] = { status: "loading" };
       void getDecoder()
         .then((worker) => worker.decode(call))
         .then(
           (data) => {
             if ((versions.get(call.id) ?? 0) === version)
-              publish({
-                ...snapshot.entries,
-                [call.id]: { status: "ready", data },
-              });
+              edit()[call.id] = { status: "ready", data };
           },
           () => {
             if ((versions.get(call.id) ?? 0) === version)
-              publish({
-                ...snapshot.entries,
-                [call.id]: { status: "error", error: "Decoding unavailable" },
-              });
+              edit()[call.id] = { status: "error", error: "Decoding unavailable" };
           }
         )
         .finally(() => {
@@ -80,24 +108,23 @@ export function createTraceDecodeStore(
     }
   }
   function enqueue(calls: readonly TraceCall[], priority = false) {
-    let entries = snapshot.entries;
     const added: TraceCall[] = [];
     for (const call of calls) {
       requested.set(call.id, call);
-      if (entries[call.id]) {
-        if (priority && entries[call.id].status === "queued") {
+      const existing = (pending ?? snapshot.entries)[call.id];
+      if (existing) {
+        if (priority && existing.status === "queued") {
           queue = queue.filter((queued) => queued.id !== call.id);
           queue.unshift(call);
         }
         continue;
       }
-      if (entries === snapshot.entries) entries = { ...entries };
-      entries[call.id] = { status: "queued" };
+      edit()[call.id] = { status: "queued" };
       added.push(call);
     }
     if (priority) queue.unshift(...added);
     else queue.push(...added);
-    if (entries !== snapshot.entries) publish(entries);
+
     pump();
   }
   return {
@@ -121,14 +148,16 @@ export function createTraceDecodeStore(
           call.logs.some((log) => log.address.toLowerCase() === key)
       );
       const ids = new Set(affected.map((call) => call.id));
-      const entries = { ...snapshot.entries };
+      const entries = edit();
       for (const id of ids) {
         versions.set(id, (versions.get(id) ?? 0) + 1);
         delete entries[id];
       }
       queue = queue.filter((call) => !ids.has(call.id));
-      publish(entries);
+
       enqueue(affected);
+      // Immediately invalidate any visible values decoded with the old ABI.
+      publish();
     },
   };
 }
