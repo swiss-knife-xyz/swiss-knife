@@ -523,6 +523,8 @@ const formatTokenFilterLabel = (token: string) =>
   token === "NATIVE" ? "Native" : token === "CIRBTC" ? "cirBTC" : token;
 
 const getClaimKey = (faucet: FaucetEntry, variant?: ClaimVariant) => {
+  if (faucet.sharedCooldown) return faucet.id;
+
   const chains = getFaucetChains(faucet);
   const tokens = getFaucetTokenSymbols(faucet);
 
@@ -647,6 +649,12 @@ const getClaimTooltipLabel = (
   tokenFilter = "all"
 ) => {
   const variants = getClaimVariants(faucet, chainFilter, tokenFilter);
+  if (faucet.sharedCooldown) {
+    const record = records[faucet.id];
+    return record
+      ? `Claimed on ${record.chain ?? "one network"} at ${formatClaimedAt(record.claimedAt)}. Cooldown applies to all networks.`
+      : "No local claim saved";
+  }
   const trackedVariants = variants
     .map((variant) => ({
       variant,
@@ -686,7 +694,7 @@ const getTrackedClaimVariants = (
 ): TrackedClaimVariant[] => {
   const variants = getClaimVariants(faucet, chainFilter, tokenFilter);
 
-  if (variants.length <= 1) return [];
+  if (faucet.sharedCooldown || variants.length <= 1) return [];
 
   return variants.flatMap((variant) => {
     const record = getExactClaimRecord(faucet, records, variant);
@@ -1240,6 +1248,7 @@ const FaucetInfoIcon = ({ faucet }: { faucet: FaucetEntry }) => (
         <Text fontWeight="semibold" mb={1}>
           {faucet.requirement}
         </Text>
+        {faucet.privacyNote && <Text>{faucet.privacyNote}</Text>}
         <Text>{faucet.notes}</Text>
       </Box>
     }
@@ -2411,6 +2420,12 @@ const FaucetPageClient = ({ initialChain }: { initialChain?: string }) => {
                     </Text>
                   </HStack>
                 </Flex>
+
+                {modalStep === "visit" && selectedFaucet.privacyNote && (
+                  <Text color="warning.text" fontSize="sm">
+                    {selectedFaucet.privacyNote}
+                  </Text>
+                )}
 
                 {modalStep === "claim" && (
                   <Divider borderColor="border.default" />

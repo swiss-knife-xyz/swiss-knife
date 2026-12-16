@@ -26,6 +26,8 @@ export interface FaucetEntry {
   token: string;
   amount: string;
   cooldownHours: number;
+  sharedCooldown?: boolean;
+  privacyNote?: string;
   category: FaucetCategory;
   reliability: FaucetReliability;
   requirement: string;
@@ -119,6 +121,70 @@ export const faucets: FaucetEntry[] = [
     notes:
       "Open-source Sepolia faucet with a 24h limit per recipient and IP address.",
     tags: ["getsepolia", "ethereum", "sepolia", "eth"],
+  },
+  {
+    id: "sellpolia-faucet",
+    name: "Sepolia ETH Faucet",
+    provider: "SellPolia",
+    url: "https://sellpolia.com/faucet",
+    chain: "Supported testnets",
+    supportedChains: [
+      "Ethereum Sepolia",
+      "Base Sepolia",
+      "OP Sepolia",
+      "Arbitrum Sepolia",
+      "Linea Sepolia",
+      "ZKsync Sepolia",
+      "Ink Sepolia",
+      "Unichain Sepolia",
+      "WorldChain Sepolia",
+      "Soneium Minato",
+      "Mode Sepolia",
+      "Zora Sepolia",
+      "Boba Sepolia",
+      "Shape Sepolia",
+      "GIWA Sepolia",
+      "Metal L2 Testnet",
+      "Settlus Sepolia",
+    ],
+    token: "ETH",
+    amount: "0.025 ETH every 24h",
+    cooldownHours: 24,
+    sharedCooldown: true,
+    privacyNote:
+      "SellPolia stores your Telegram ID and username with your recipient wallet address.",
+    category: "ethereum",
+    reliability: "community",
+    requirement:
+      "Telegram bot verification required. Each Telegram account and each address can claim once every 24 hours across all networks.",
+    notes:
+      "Choose one available network per claim. The free faucet also advertises paid testnet ETH delivery.",
+    tags: [
+      "sellpolia",
+      "ethereum",
+      "sepolia",
+      "eth",
+      "free",
+      "telegram",
+      "base",
+      "optimism",
+      "op",
+      "arbitrum",
+      "linea",
+      "zksync",
+      "ink",
+      "unichain",
+      "worldchain",
+      "soneium",
+      "minato",
+      "mode",
+      "zora",
+      "boba",
+      "shape",
+      "giwa",
+      "metal",
+      "settlus",
+    ],
   },
   {
     id: "devcon-pk910-sepolia",
