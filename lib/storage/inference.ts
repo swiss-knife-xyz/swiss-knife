@@ -8,7 +8,7 @@ export type InferredScope = StorageScope & {
 };
 
 const kinds = {
-  scalar: "Field",
+  scalar: "Variable",
   map: "Mapping",
   dyn_array: "Array",
   bytes: "Bytes/string",

@@ -62,7 +62,7 @@ it("preserves packing and only shows raw container words", () => {
     type: "bytes20",
   });
   expect(scope.layout.storage.map(({ label }) => label)).toEqual([
-    "Field #1",
+    "Variable #1",
     "Mapping #2",
     "Array #3 (length)",
     "Bytes/string #4",
