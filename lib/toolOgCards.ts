@@ -277,9 +277,9 @@ export const toolOgCards = {
     ],
   },
   "uniswap-tick-to-price": {
-    title: "Uniswap V4 Tick to Price",
+    title: "Uniswap V3/V4 Tick ↔ Price",
     description: [
-      "Convert Uniswap v4 ticks into prices",
+      "Convert between ticks and prices",
       "for any token pair.",
     ],
     titleSize: 65,

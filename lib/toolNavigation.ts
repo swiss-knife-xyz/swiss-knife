@@ -16,7 +16,7 @@ const pageLabels: Record<string, string> = {
   padding: "Padding",
   "address-checksum": "Address Checksum",
   "send-tx": "Send Transaction",
-  "tick-to-price": "Tick to Price",
+  "tick-to-price": "Tick ↔ Price",
   "pool-price-to-target": "Pool Price to Target",
   "initialize-pool": "Initialize Pool",
   "add-liquidity": "Add Liquidity",

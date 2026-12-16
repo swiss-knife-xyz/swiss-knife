@@ -1,8 +1,19 @@
 "use client";
 
-import { HStack, Box } from "@chakra-ui/react";
+import { useSelectedLayoutSegment } from "next/navigation";
+import { getPath } from "@/utils";
+import {
+  HStack,
+  Box,
+  Menu,
+  MenuButton,
+  MenuItem,
+  MenuList,
+  Button,
+} from "@chakra-ui/react";
 import {
   FiBarChart,
+  FiChevronDown,
   FiTarget,
   FiPlus,
   FiRefreshCw,
@@ -15,7 +26,7 @@ import subdomains from "@/subdomains";
 
 const SidebarItems: SidebarItem[] = [
   {
-    name: "Tick to Price",
+    name: "Tick ↔ Price",
     path: "tick-to-price",
     icon: FiBarChart,
   },
@@ -47,15 +58,48 @@ const SidebarItems: SidebarItem[] = [
 ];
 
 export const UniswapLayout = ({ children }: { children: React.ReactNode }) => {
+  const calculator = useSelectedLayoutSegment() === "tick-to-price";
   return (
-    <Layout>
+    <Layout minW={calculator ? 0 : "max-content"}>
+      {calculator && (
+        <Box display={{ base: "block", lg: "none" }}>
+          <Menu>
+            <MenuButton
+              as={Button}
+              size="sm"
+              variant="ghost"
+              rightIcon={<FiChevronDown />}
+            >
+              🦄 Uniswap
+            </MenuButton>
+            <MenuList>
+              {SidebarItems.map((item) => (
+                <MenuItem
+                  key={item.path}
+                  as="a"
+                  href={getPath(subdomains.UNISWAP.base) + item.path}
+                >
+                  {item.name}
+                </MenuItem>
+              ))}
+            </MenuList>
+          </Menu>
+        </Box>
+      )}
       <HStack alignItems={"stretch"} h="full" spacing={0}>
-        <Sidebar
-          heading="🦄 Uniswap"
-          items={SidebarItems}
-          subdomain={subdomains.UNISWAP.base}
-        />
-        <Box w="full" flex={1} p={6}>
+        <Box display={calculator ? { base: "none", lg: "block" } : "block"}>
+          <Sidebar
+            heading="🦄 Uniswap"
+            items={SidebarItems}
+            subdomain={subdomains.UNISWAP.base}
+          />
+        </Box>
+        <Box
+          w="full"
+          flex={1}
+          minW={calculator ? 0 : "auto"}
+          p={calculator ? { base: 0, lg: 6 } : 6}
+        >
           {children}
         </Box>
       </HStack>
