@@ -8,7 +8,6 @@ import {
   ChevronDown,
   ChevronRight,
   Database,
-  ExternalLink,
   Search,
 } from "lucide-react";
 import { chainIdToImage } from "@/data/networks";
@@ -1036,24 +1035,22 @@ export default function StoragePage({
                                 </Text>
                               )}
                             </Box>
-                            <Link
-                              href="https://github.com/erratumxyz/laymark/tree/e28d74eb42fdda94a0e213bf329dcebba6dd42a9"
-                              isExternal
+                            <Text
                               ml="auto"
-                              display="inline-flex"
-                              alignItems="center"
-                              gap={1}
                               flexShrink={0}
                               fontSize="xs"
                               color="text.secondary"
-                              _hover={{
-                                color: "text.primary",
-                                textDecoration: "underline",
-                              }}
                             >
-                              Laymark source
-                              <ExternalLink size={12} aria-hidden="true" />
-                            </Link>
+                              Using{" "}
+                              <Link
+                                href="https://github.com/erratumxyz/laymark/tree/e28d74eb42fdda94a0e213bf329dcebba6dd42a9"
+                                isExternal
+                                textDecoration="underline"
+                                _hover={{ color: "text.primary" }}
+                              >
+                                Laymark
+                              </Link>
+                            </Text>
                           </Box>
                         )}
                       {view === "raw" && rawLoading ? (
