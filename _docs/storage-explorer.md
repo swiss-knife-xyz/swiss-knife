@@ -78,15 +78,32 @@ decoding and indexing.
 
 The files under `public/external/laymark` come from [Laymark
 e28d74e](https://github.com/erratumxyz/laymark/tree/e28d74eb42fdda94a0e213bf329dcebba6dd42a9)
-with the browser wrapper and the 0.1.6 engine. The initial build used Rust
+with the browser wrapper and the 0.1.6 engine. The pinned build uses Rust
 1.91.0 on aarch64-apple-darwin and the upstream `web/Cargo.lock` (SHA-256
 `e5ccb9d157acec55c597e8b2984231ac6e7eedb8b85a6b24c24095da2cd54b8d`).
 The app never installs or rebuilds Laymark.
 
-1. Review the pinned source, build script and lockfile changes. Fetch locked
-   dependencies in a disposable workspace. Build offline with no credentials
-   or network access using `cargo +1.91.0 build --frozen --release --manifest-path web/Cargo.toml --target wasm32-unknown-unknown`.
-2. Copy `web/target/wasm32-unknown-unknown/release/laymark_web.wasm` as
+1. Review the pinned source, build script and lockfile changes. Use a fresh
+   disposable directory with the upstream checkout in `src`, a separate
+   `cargo` directory and a copy of [the rustc wrapper](../scripts/laymark-rustc.sh)
+   at `./laymark-rustc.sh`. Install Rust 1.91.0 with the `wasm32-unknown-unknown`
+   target. Fetch locked dependencies, then isolate the build from credentials
+   and the network. Start with an empty `src/web/target` and no custom Rust flags.
+
+   ```sh
+   export CARGO_HOME="$(pwd -P)/cargo"
+   export LAYMARK_SOURCE="$(pwd -P)/src"
+   cargo +1.91.0 fetch --locked --manifest-path src/web/Cargo.toml
+   # Inside the isolated environment, with the same two variables set
+   RUSTC_WRAPPER="$(pwd -P)/laymark-rustc.sh" cargo +1.91.0 build \
+     --frozen --release --manifest-path src/web/Cargo.toml --target wasm32-unknown-unknown
+   ```
+
+   The wrapper normalizes local crate metadata and remaps source and Cargo
+   paths to `/laymark` and `/cargo`. Repeat in a different directory and compare
+   both outputs byte for byte before updating the pins.
+
+2. Copy `src/web/target/wasm32-unknown-unknown/release/laymark_web.wasm` as
    `laymark.wasm`. As in upstream `web/build.sh`, concatenate the byte lengths
    of the generated w1, w20 and w32 tables as three little-endian u32s followed
    by the three files in that order to produce `names.bin`. Only Vyper detection

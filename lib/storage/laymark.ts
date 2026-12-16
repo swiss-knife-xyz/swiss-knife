@@ -1,7 +1,7 @@
 // Hashes are reviewed with the vendored files. Never resolve upstream at runtime.
 const assets = {
   "laymark.wasm":
-    "01bd68e00dd6524ce94565f434d3e3c2ad8147f8f4e818cc89095389b0f9feaf",
+    "c921fe01e9baae38a0ecfbf63f709eb9a358549300c6c8055fcddddd6375cdaa",
   "names.bin":
     "3212ade7141897e1a1717f2d2d23ecb303dfe0633b6159695794905476e45c71",
 };
@@ -35,10 +35,10 @@ interface Engine extends WebAssembly.Exports {
 
 // One instance per inspection. Terminating the worker releases all allocations.
 export async function recoverStorage(code: Uint8Array) {
-  const module = await WebAssembly.compile(await load("laymark.wasm"));
-  if (WebAssembly.Module.imports(module).length)
+  const wasmModule = await WebAssembly.compile(await load("laymark.wasm"));
+  if (WebAssembly.Module.imports(wasmModule).length)
     throw new Error("Unexpected inference module imports.");
-  const engine = new WebAssembly.Instance(module, {}).exports as Engine;
+  const engine = new WebAssembly.Instance(wasmModule, {}).exports as Engine;
   function put(bytes: Uint8Array) {
     const p = engine.lm_alloc(bytes.length);
     new Uint8Array(engine.memory.buffer, p, bytes.length).set(bytes);
