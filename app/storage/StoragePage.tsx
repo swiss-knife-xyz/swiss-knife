@@ -1024,13 +1024,12 @@ export default function StoragePage({
                               color="orange.300"
                             >
                               Inferred from bytecode · Unverified
-                            </Text>{" "}
-                            <Text as="span" color="text.secondary">
-                              {inspection.inferred?.truncated &&
-                                "Analysis stopped early. "}
-                              Laymark estimates field locations and sizes. Names
-                              are generated and types are unknown.
                             </Text>
+                            {inspection.inferred?.truncated && (
+                              <Text as="span" ml={2} color="text.secondary">
+                                Analysis stopped early.
+                              </Text>
+                            )}
                           </Box>
                         )}
                       {view === "raw" && rawLoading ? (
