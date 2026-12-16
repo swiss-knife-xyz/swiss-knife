@@ -45,6 +45,9 @@ export const faucetCategories: Array<{
   { id: "aggregator", label: "Aggregators" },
 ];
 
+const faucetsDevRequirement =
+  "Turnstile CAPTCHA and a mainnet balance of at least 0.001 ETH on Ethereum, Base, Arbitrum or Optimism, 0.005 BNB on BNB Smart Chain, or 5 POL on Polygon. No signup required.";
+
 export const faucets: FaucetEntry[] = [
   {
     id: "circle-usdc",
@@ -1301,8 +1304,7 @@ export const faucets: FaucetEntry[] = [
     cooldownHours: 24,
     category: "ethereum",
     reliability: "community",
-    requirement:
-      "No account or login; Turnstile verification and 0.001 ETH mainnet balance",
+    requirement: faucetsDevRequirement,
     notes:
       "No-signup daily Sepolia faucet with optional paid bulk delivery for large or multi-wallet orders.",
     tags: ["faucets-dev", "ethereum", "sepolia", "eth", "no-login"],
@@ -1318,8 +1320,7 @@ export const faucets: FaucetEntry[] = [
     cooldownHours: 24,
     category: "ethereum",
     reliability: "community",
-    requirement:
-      "No account or login; Turnstile verification and 0.001 ETH mainnet balance",
+    requirement: faucetsDevRequirement,
     notes:
       "No-signup daily Hoodi faucet with optional paid 32+ ETH validator and batch delivery.",
     tags: ["faucets-dev", "ethereum", "hoodi", "eth", "validator", "no-login"],
@@ -1335,8 +1336,7 @@ export const faucets: FaucetEntry[] = [
     cooldownHours: 24,
     category: "l2",
     reliability: "community",
-    requirement:
-      "No account or login; Turnstile verification and 0.001 ETH mainnet balance",
+    requirement: faucetsDevRequirement,
     notes:
       "No-signup daily Base Sepolia faucet with optional paid bulk delivery.",
     tags: ["faucets-dev", "base", "sepolia", "eth", "no-login"],
@@ -1352,8 +1352,7 @@ export const faucets: FaucetEntry[] = [
     cooldownHours: 24,
     category: "l2",
     reliability: "community",
-    requirement:
-      "No account or login; Turnstile verification and 0.001 ETH mainnet balance",
+    requirement: faucetsDevRequirement,
     notes:
       "No-signup daily Arbitrum Sepolia faucet with optional paid bulk delivery.",
     tags: ["faucets-dev", "arbitrum", "sepolia", "eth", "no-login"],
@@ -1369,8 +1368,7 @@ export const faucets: FaucetEntry[] = [
     cooldownHours: 24,
     category: "l2",
     reliability: "community",
-    requirement:
-      "No account or login; Turnstile verification and 0.001 ETH mainnet balance",
+    requirement: faucetsDevRequirement,
     notes:
       "No-signup daily OP Sepolia faucet with optional paid bulk delivery.",
     tags: ["faucets-dev", "optimism", "op", "sepolia", "eth", "no-login"],
@@ -1386,8 +1384,7 @@ export const faucets: FaucetEntry[] = [
     cooldownHours: 24,
     category: "l2",
     reliability: "community",
-    requirement:
-      "No account or login; Turnstile verification and 0.001 ETH mainnet balance",
+    requirement: faucetsDevRequirement,
     notes:
       "No-signup daily Polygon Amoy POL faucet with optional paid bulk delivery.",
     tags: ["faucets-dev", "polygon", "amoy", "pol", "no-login"],
@@ -1403,8 +1400,7 @@ export const faucets: FaucetEntry[] = [
     cooldownHours: 24,
     category: "appchain",
     reliability: "community",
-    requirement:
-      "No account or login; Turnstile verification and 0.001 ETH mainnet balance",
+    requirement: faucetsDevRequirement,
     notes:
       "No-signup daily BNB Smart Chain Testnet tBNB faucet with optional paid bulk delivery.",
     tags: ["faucets-dev", "bnb", "bsc", "testnet", "tbnb", "no-login"],
