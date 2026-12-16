@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Database,
+  ExternalLink,
   Search,
 } from "lucide-react";
 import { chainIdToImage } from "@/data/networks";
@@ -1007,6 +1008,59 @@ export default function StoragePage({
                       scrollMarginTop="24px"
                       aria-label="Storage map results"
                     >
+                      {inspection.scope?.provenance === "inferred" &&
+                        view !== "raw" && (
+                          <Box
+                            role="note"
+                            display="flex"
+                            alignItems="center"
+                            gap={3}
+                            mb={3}
+                            px={3}
+                            py={2}
+                            borderRadius="md"
+                            bg="rgba(237, 137, 54, 0.09)"
+                            fontSize="sm"
+                          >
+                            <Box>
+                              <Text
+                                as="span"
+                                fontWeight="semibold"
+                                color="orange.300"
+                              >
+                                Inferred from bytecode · Unverified
+                              </Text>
+                              {inspection.inferred?.truncated && (
+                                <Text as="span" ml={2} color="text.secondary">
+                                  Analysis stopped early.
+                                </Text>
+                              )}
+                            </Box>
+                            <Text
+                              ml="auto"
+                              flexShrink={0}
+                              fontSize="xs"
+                              color="text.secondary"
+                            >
+                              Using{" "}
+                              <Link
+                                href="https://github.com/erratumxyz/laymark/tree/e28d74eb42fdda94a0e213bf329dcebba6dd42a9"
+                                isExternal
+                                color="white"
+                                display="inline-flex"
+                                alignItems="center"
+                                gap={1}
+                                _hover={{
+                                  color: "white",
+                                  textDecoration: "underline",
+                                }}
+                              >
+                                Laymark
+                                <ExternalLink size={12} aria-hidden="true" />
+                              </Link>
+                            </Text>
+                          </Box>
+                        )}
                       {view === "raw" && rawLoading ? (
                         <StorageTableSkeleton />
                       ) : displayed.length ? (
@@ -1142,7 +1196,7 @@ export default function StoragePage({
                             ))}
                           </Box>
                         )}
-                        {(inspection.artifact || inspection.ownerArtifact) && (
+                        {activeArtifact && (
                           <Button
                             mt={3}
                             size="sm"

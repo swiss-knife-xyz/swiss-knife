@@ -86,6 +86,8 @@ const walletTransports = Object.fromEntries(
   walletChains.map((chain) => [chain.id, getLiveRpcTransport(chain.id)])
 );
 export const config = createConfig({
+  // Defer wallet hydration and reconnection until after React commits.
+  ssr: true,
   connectors: [frameConnector(), ...connectors],
   chains: walletChains,
   transports: walletTransports,

@@ -68,6 +68,13 @@ only filter a directory should not change the wallet or another tool's network.
 - Explicit user-entered RPC testing and server-only credentials remain explicit
   exceptions. Do not use a guessed/default network when an ID is unsupported.
 
+For automatic fallback, Ethereum tries dRPC, PublicNode and Tenderly before
+the chain default. Configured environment URLs still come first. An HTTP 429
+pauses that endpoint for 30 seconds or a positive Retry-After delay capped
+at five minutes. Clients share cooldowns in memory within a browser tab or
+server runtime. The next request after expiry tries the usual order again.
+Single-endpoint selections, including saved forks, remain direct.
+
 ### Public transaction tracing
 
 `getPublicClient(chainId, { rpcPolicy: "trace" })` uses the explicit

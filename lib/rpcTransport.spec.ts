@@ -110,3 +110,60 @@ it("falls back to the racer when the direct Kaia tracing endpoint is rate-limite
     "https://evm.stupidtech.net/v1/8217?timeoutMs=10000",
   ]);
 });
+
+it("shares 429 cooldowns across clients and policies, then restores priority", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const previous = chainIdToCustomRpcUrl[1];
+  chainIdToCustomRpcUrl[1] = undefined;
+  const [primary, secondary, third] = getRpcUrlsForChain(1).map(
+    (url) => new URL(url).href
+  );
+  const requests: string[] = [];
+  const client = (trace = false) =>
+    createPublicClient({
+      chain: networkRegistry[1],
+      transport: getRpcTransport(1, 100, trace ? "trace" : "configured"),
+    });
+  try {
+    expect([primary, secondary, third]).toEqual([
+      "https://eth.drpc.org/",
+      "https://ethereum-rpc.publicnode.com/",
+      "https://mainnet.gateway.tenderly.co/",
+    ]);
+    vi.stubGlobal(
+      "fetch",
+      async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        requests.push(url);
+        const { id } = JSON.parse(String(init?.body));
+        if (requests.length <= 2)
+          return Response.json(
+            {
+              jsonrpc: "2.0",
+              id,
+              error: { code: -32005, message: "rate limited" },
+            },
+            {
+              status: 429,
+              headers: url === primary ? { "Retry-After": "60" } : {},
+            }
+          );
+        return Response.json({ jsonrpc: "2.0", id, result: "0x1" });
+      }
+    );
+    const cached = client();
+    expect(await cached.getChainId()).toBe(1);
+    expect(requests).toEqual([primary, secondary, third]);
+    expect(await client(true).getChainId()).toBe(1);
+    expect(requests.slice(3)).toEqual([third]);
+    vi.setSystemTime(Date.now() + 30001);
+    expect(await cached.getChainId()).toBe(1);
+    expect(requests.slice(4)).toEqual([secondary]);
+    vi.setSystemTime(Date.now() + 30000);
+    expect(await cached.getChainId()).toBe(1);
+    expect(requests.slice(5)).toEqual([primary]);
+  } finally {
+    vi.useRealTimers();
+    chainIdToCustomRpcUrl[1] = previous;
+  }
+});

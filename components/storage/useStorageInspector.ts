@@ -24,6 +24,7 @@ import {
   resolveLocation,
   rootLocation,
 } from "@/lib/storage/access";
+import { inferStorageScope, type InferredScope } from "@/lib/storage/inference";
 import { decodeStorageValue } from "@/lib/storage/decode";
 import { importStorageLayout } from "@/lib/storage/schema";
 import {
@@ -58,6 +59,7 @@ export type Inspection = {
   code: CodeResolution;
   artifact?: LayoutArtifact;
   ownerArtifact?: LayoutArtifact;
+  inferred?: InferredScope;
   scope?: StorageScope;
 };
 const ownerPrefix = "owner:";
@@ -69,6 +71,7 @@ const ownerScope = (scope: StorageScope): StorageScope => ({
 export function inspectionScopes(context?: Inspection) {
   return [
     ...(context?.artifact?.scopes ?? []),
+    ...(context?.inferred ? [context.inferred] : []),
     ...(context?.ownerArtifact?.scopes.map(ownerScope) ?? []),
   ];
 }
@@ -307,10 +310,19 @@ export function useStorageInspector() {
     }
   }
   function changeView(next: StorageView) {
+    // Map and Table share declarations. Raw selects entire storage words.
+    if ((next === "raw") !== (view === "raw")) {
+      choose();
+      setRawRequest(undefined);
+    }
     setView(next);
     if (modeRef.current !== "contract" || !inspection) return;
     const url = new URL(window.location.href);
     url.searchParams.set("view", next);
+    if (next === "raw") {
+      url.hash = "";
+      url.searchParams.delete("compareBlock");
+    }
     window.history.replaceState(null, "", url.toString());
   }
   function changeRawTab(next: "table" | "custom") {
@@ -388,7 +400,7 @@ export function useStorageInspector() {
     ]);
     active.current = controller;
     const request = ++generation.current;
-    operation.current++;
+    const selectionTask = ++operation.current;
     setRecent([]);
     setLoading(true);
     setBusy(false);
@@ -567,7 +579,28 @@ export function useStorageInspector() {
       } catch (e) {
         if (layoutTask !== layoutRequest.current) return;
         controller.signal.throwIfAborted();
-        warning = message(e);
+        warning = [...code.warnings, message(e)].join(" ");
+        // Keep guesses local to this inspection, out of verified artifacts,
+        // transaction decoding, the indexer and persistent layout caches.
+        if (
+          code.code !== "0x" &&
+          !context.artifact &&
+          !input?.path?.scope.startsWith(ownerPrefix)
+        ) {
+          metadataSignal.throwIfAborted();
+          setNotice("Inferring storage from runtime bytecode…");
+          try {
+            context.inferred = await inferStorageScope(
+              code.code,
+              metadataSignal
+            );
+            context.scope = context.inferred;
+          } catch (error) {
+            warning += " " + message(error);
+          }
+          if (layoutTask !== layoutRequest.current) return;
+          metadataSignal.throwIfAborted();
+        }
       }
       if (
         input?.path?.scope.startsWith(ownerPrefix) &&
@@ -623,7 +656,12 @@ export function useStorageInspector() {
       setNotice(warning);
       setAddress(resolved);
       if (!context.scope) setView("raw");
-      if (input?.path && context.scope?.id === input.path.scope) {
+      if (
+        input?.path &&
+        input.view !== "raw" &&
+        context.scope?.id === input.path.scope &&
+        selectionTask === operation.current
+      ) {
         const action = session.action();
         const location = await resolveLocation(
           context.scope.layout,
@@ -634,7 +672,10 @@ export function useStorageInspector() {
         );
         await action.finish();
         const [row] = await readRows(context, [location]);
-        if (request === generation.current) {
+        if (
+          request === generation.current &&
+          selectionTask === operation.current
+        ) {
           setSelected(row);
           if (input.compareBlock)
             await compareSelection(row, context, input.compareBlock);

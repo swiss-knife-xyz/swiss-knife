@@ -56,8 +56,61 @@ Sourcify v2 is the first layout provider. The selective response is checked for
 chain, address, runtime match and actual selected-state code. If unavailable,
 verified-source import and the shared Solidity worker compile the original exact
 compiler input/settings/version. Only compiler-declared immutable spans may vary
-when establishing a compiled runtime association. Old compilers without layout
-output remain raw/manual. Verified source alone does not establish layout support.
+when establishing a compiled runtime association. Verified source alone does not
+establish layout support.
+
+### Inferred contract layouts
+
+If verified layout resolution fails, the contract inspector sends the already
+resolved runtime to a disposable worker. Empty code, runtimes over 128 KiB and
+explicit proxy-owner paths skip this fallback. A verified empty layout still
+takes precedence. No extra RPC is needed to infer the layout. The usual pinned
+storage reads populate the map. Raw and manual inspection remain available on
+timeout (10 seconds), invalid output, integrity failure or no inferred fields.
+
+The map and table mark estimates as unverified. Synthetic labels identify
+packed fields and container slots. Fixed bytes describe the displayed slice,
+not a Solidity type assertion. Mapping keys and array elements are unknown.
+Inference stays out of verified artifacts, persistent caches, transaction
+decoding and indexing.
+
+#### Updating the pinned engine
+
+The files under `public/external/laymark` come from [Laymark
+e28d74e](https://github.com/erratumxyz/laymark/tree/e28d74eb42fdda94a0e213bf329dcebba6dd42a9)
+with the browser wrapper and the 0.1.6 engine. The pinned build uses Rust
+1.91.0 on aarch64-apple-darwin and the upstream `web/Cargo.lock` (SHA-256
+`e5ccb9d157acec55c597e8b2984231ac6e7eedb8b85a6b24c24095da2cd54b8d`).
+The app never installs or rebuilds Laymark.
+
+1. Review the pinned source, build script and lockfile changes. Use a fresh
+   disposable directory with the upstream checkout in `src`, a separate
+   `cargo` directory and a copy of [the rustc wrapper](../scripts/laymark-rustc.sh)
+   at `./laymark-rustc.sh`. Install Rust 1.91.0 with the `wasm32-unknown-unknown`
+   target. Fetch locked dependencies, then isolate the build from credentials
+   and the network. Start with an empty `src/web/target` and no custom Rust flags.
+
+   ```sh
+   export CARGO_HOME="$(pwd -P)/cargo"
+   export LAYMARK_SOURCE="$(pwd -P)/src"
+   cargo +1.91.0 fetch --locked --manifest-path src/web/Cargo.toml
+   # Inside the isolated environment, with the same two variables set
+   RUSTC_WRAPPER="$(pwd -P)/laymark-rustc.sh" cargo +1.91.0 build \
+     --frozen --release --manifest-path src/web/Cargo.toml --target wasm32-unknown-unknown
+   ```
+
+   The wrapper normalizes local crate metadata and remaps source and Cargo
+   paths to `/laymark` and `/cargo`. Repeat in a different directory and compare
+   both outputs byte for byte before updating the pins.
+
+2. Copy `src/web/target/wasm32-unknown-unknown/release/laymark_web.wasm` as
+   `laymark.wasm`. As in upstream `web/build.sh`, concatenate the byte lengths
+   of the generated w1, w20 and w32 tables as three little-endian u32s followed
+   by the three files in that order to produce `names.bin`. Only Vyper detection
+   triggers that second fetch. Keep the three license files alongside the assets.
+3. Review the new SHA-256 values in `lib/storage/laymark.ts` and test the actual
+   artifacts with `pnpm test:storage`. The worker rejects modules with imports.
+   Keep the source revision, hashes and artifacts together in the review.
 
 Raw reads and manual import are available while layout resolution runs. An explicit
 manual scope cancels automatic metadata work and is labelled user supplied.
