@@ -125,18 +125,19 @@ export function StorageViews({
                     const bytes = BigInt(type.numberOfBytes);
                     const span =
                       bytes > 32n ? ` · ${(bytes + 31n) / 32n} slots` : "";
-                    const size = Math.min(
-                      32,
-                      Number(layout.types[row.location.type].numberOfBytes)
-                    );
+                    const size = Math.min(32, Number(bytes));
+                    // Inset internal edges without shifting the underlying byte grid.
+                    const right = row.location.offset;
+                    const insetRight = right > 0 ? 2 : 0;
+                    const insetLeft = right + size < 32 ? 2 : 0;
                     return (
                       <Button
                         key={row.id}
                         position="absolute"
                         top={0}
                         bottom={0}
-                        right={`${(row.location.offset / 32) * 100}%`}
-                        w={`${(size / 32) * 100}%`}
+                        right={`calc(${(right / 32) * 100}% + ${insetRight}px)`}
+                        w={`calc(${(size / 32) * 100}% - ${insetRight + insetLeft}px)`}
                         minW={0}
                         h="full"
                         borderRadius="sm"
@@ -145,7 +146,11 @@ export function StorageViews({
                         variant="outline"
                         bg={selected === row.id ? "blue.900" : "whiteAlpha.100"}
                         borderColor={
-                          selected === row.id ? "blue.300" : "whiteAlpha.200"
+                          selected === row.id
+                            ? "blue.300"
+                            : size < 32
+                              ? "whiteAlpha.400"
+                              : "whiteAlpha.200"
                         }
                         onClick={() => onSelect(row)}
                         isDisabled={row.pending}
