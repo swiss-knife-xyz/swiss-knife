@@ -1,4 +1,4 @@
-import { fallback, http, custom, type Transport } from "viem";
+import { fallback, http, custom, HttpRequestError, type Transport } from "viem";
 import { getRpcUrlsForChain, chainIdToChain } from "@/data/networks";
 import {
   beginCustomRpcRequest,
@@ -7,6 +7,43 @@ import {
 
 type RpcPolicy = "configured" | "trace";
 
+// Shared across clients and tools in this runtime. Keep the registry and
+// saved-chain identity stable as endpoints enter and leave cooldown.
+const limitedUntil = new Map<string, number>();
+
+function coolDown(url: string, retryAfter: string | null) {
+  const now = Date.now();
+  const delay =
+    retryAfter && /^\d+$/.test(retryAfter)
+      ? Number(retryAfter) * 1000
+      : Date.parse(retryAfter ?? "") - now;
+  // Concurrent 429s must not shorten an existing cooldown.
+  const duration = delay > 0 ? Math.min(delay, 300_000) : 30_000;
+  limitedUntil.set(url, Math.max(limitedUntil.get(url) ?? 0, now + duration));
+}
+
+function fallbackEndpoint(url: string, timeout?: number) {
+  return http(url, {
+    timeout,
+    onFetchRequest() {
+      const until = limitedUntil.get(url);
+      if (until === undefined) return;
+      if (until > Date.now())
+        throw new HttpRequestError({
+          url,
+          status: 429,
+          details: "RPC rate limited",
+        });
+      limitedUntil.delete(url);
+    },
+    // Inspect the HTTP status before viem unwraps JSON-RPC error bodies.
+    onFetchResponse(response) {
+      if (response.status === 429)
+        coolDown(url, response.headers.get("Retry-After"));
+    },
+  });
+}
+
 function resolveTransport(
   chainId: number,
   timeout?: number,
@@ -14,10 +51,14 @@ function resolveTransport(
 ) {
   const urls = getRpcUrlsForChain(chainId, policy);
   if (!urls.length) throw new Error(`Unsupported RPC chain ${chainId}`);
-  const transports = urls.map((url) => http(url, timeout ? { timeout } : {}));
-  return transports.length === 1
-    ? transports[0]
-    : fallback(transports, { retryCount: 0 });
+  // A saved endpoint is exclusive. Keep single-endpoint recovery unchanged.
+  if (urls.length === 1) return http(urls[0], { timeout });
+  return fallback(
+    urls.map((url) => fallbackEndpoint(url, timeout)),
+    {
+      retryCount: 0,
+    }
+  );
 }
 
 /** Browser requests wait for saved settings, then resolve the current endpoint. */

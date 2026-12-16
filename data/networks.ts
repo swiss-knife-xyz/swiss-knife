@@ -496,7 +496,11 @@ const activeChainsById: Record<number, Chain> = Object.fromEntries(
 // Public endpoints are kept separate from configured overrides so the RPC console
 // can expose only catalogued public URLs, and normal clients can retain fallbacks.
 const publicRpcOverrides: Record<number, readonly string[]> = {
-  [mainnet.id]: ["https://eth.drpc.org"],
+  [mainnet.id]: [
+    "https://eth.drpc.org",
+    "https://ethereum-rpc.publicnode.com",
+    "https://mainnet.gateway.tenderly.co",
+  ],
   [base.id]: ["https://mainnet.base.org"],
   [arbitrum.id]: ["https://arb1.arbitrum.io/rpc"],
   [optimism.id]: ["https://mainnet.optimism.io"],
