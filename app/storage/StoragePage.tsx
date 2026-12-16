@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Database,
+  ExternalLink,
   Search,
 } from "lucide-react";
 import { chainIdToImage } from "@/data/networks";
@@ -1011,6 +1012,9 @@ export default function StoragePage({
                         view !== "raw" && (
                           <Box
                             role="note"
+                            display="flex"
+                            alignItems="center"
+                            gap={3}
                             mb={3}
                             px={3}
                             py={2}
@@ -1018,18 +1022,38 @@ export default function StoragePage({
                             bg="rgba(237, 137, 54, 0.09)"
                             fontSize="sm"
                           >
-                            <Text
-                              as="span"
-                              fontWeight="semibold"
-                              color="orange.300"
-                            >
-                              Inferred from bytecode · Unverified
-                            </Text>
-                            {inspection.inferred?.truncated && (
-                              <Text as="span" ml={2} color="text.secondary">
-                                Analysis stopped early.
+                            <Box>
+                              <Text
+                                as="span"
+                                fontWeight="semibold"
+                                color="orange.300"
+                              >
+                                Inferred from bytecode · Unverified
                               </Text>
-                            )}
+                              {inspection.inferred?.truncated && (
+                                <Text as="span" ml={2} color="text.secondary">
+                                  Analysis stopped early.
+                                </Text>
+                              )}
+                            </Box>
+                            <Link
+                              href="https://github.com/erratumxyz/laymark/tree/e28d74eb42fdda94a0e213bf329dcebba6dd42a9"
+                              isExternal
+                              ml="auto"
+                              display="inline-flex"
+                              alignItems="center"
+                              gap={1}
+                              flexShrink={0}
+                              fontSize="xs"
+                              color="text.secondary"
+                              _hover={{
+                                color: "text.primary",
+                                textDecoration: "underline",
+                              }}
+                            >
+                              Laymark source
+                              <ExternalLink size={12} aria-hidden="true" />
+                            </Link>
                           </Box>
                         )}
                       {view === "raw" && rawLoading ? (
