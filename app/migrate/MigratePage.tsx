@@ -99,7 +99,7 @@ export default function MigratePage() {
     isError,
     error,
     refetch,
-  } = usePortfolio(address);
+  } = usePortfolio(address, { forceRefresh: true });
 
   const { supports: supportsBatching } = useBatchSupport(currentChainId);
 

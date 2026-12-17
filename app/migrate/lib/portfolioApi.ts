@@ -31,10 +31,15 @@ const PORTFOLIO_ENDPOINT = "/api/wallet-migrate-portfolio";
 
 export async function fetchPortfolio(
   address: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  forceRefresh = false
 ): Promise<PortfolioResponse> {
-  const url = `${PORTFOLIO_ENDPOINT}?address=${encodeURIComponent(address)}`;
-  const res = await fetch(url, { signal });
+  const params = new URLSearchParams({ address });
+  if (forceRefresh) params.set("refresh", "1");
+  const res = await fetch(`${PORTFOLIO_ENDPOINT}?${params}`, {
+    signal,
+    cache: forceRefresh ? "no-store" : "default",
+  });
   if (!res.ok) {
     let detail = "";
     try {

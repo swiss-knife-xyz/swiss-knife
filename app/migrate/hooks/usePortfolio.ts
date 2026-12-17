@@ -26,12 +26,15 @@ export interface UsePortfolioResult {
   refetch: () => Promise<unknown>;
 }
 
-export function usePortfolio(address?: string): UsePortfolioResult {
+export function usePortfolio(
+  address?: string,
+  { forceRefresh = false } = {}
+): UsePortfolioResult {
   const query = useQuery({
-    queryKey: ["wallet-migrate-portfolio", address?.toLowerCase()],
-    queryFn: ({ signal }) => fetchPortfolio(address!, signal),
+    queryKey: ["wallet-migrate-portfolio", address?.toLowerCase(), forceRefresh],
+    queryFn: ({ signal }) => fetchPortfolio(address!, signal, forceRefresh),
     enabled: !!address,
-    staleTime: 30_000,
+    staleTime: forceRefresh ? 0 : 30_000,
     refetchOnWindowFocus: false,
   });
 

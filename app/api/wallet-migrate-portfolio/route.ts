@@ -21,9 +21,12 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const upstream = `${UPSTREAM}?address=${encodeURIComponent(address)}`;
+    const forceRefresh = request.nextUrl.searchParams.get("refresh") === "1";
+    const upstream = new URL(UPSTREAM);
+    upstream.searchParams.set("address", address);
+    if (forceRefresh) upstream.searchParams.set("refresh", "1");
     const res = await fetch(upstream, {
-      // Don't cache at the fetch layer; rely on the upstream Cache-Control.
+      signal: request.signal,
       cache: "no-store",
     });
     const body = await res.text();
@@ -32,7 +35,7 @@ export async function GET(request: NextRequest) {
       headers: {
         "Content-Type":
           res.headers.get("content-type") ?? "application/json",
-        "Cache-Control": "public, max-age=30",
+        "Cache-Control": forceRefresh || !res.ok ? "no-store" : "public, max-age=30",
       },
     });
   } catch (err) {
