@@ -38,6 +38,24 @@ export type SkillResource = {
 
 const skillResourcesData: SkillResource[] = [
   {
+    id: "bitpont-gmx-interest",
+    name: "Bitpont GMX Open Interest",
+    provider: "Bitpont",
+    url: "https://github.com/bitpont/agent-skills/tree/main/skills/bitpont-gmx-interest",
+    logoDomain: "bitpont.com",
+    toolTypes: ["Skill"],
+    categories: ["Data", "DeFi"],
+    tags: ["GMX", "Arbitrum", "Open interest", "Perpetuals"],
+    install: "npx skills add bitpont/agent-skills --skill bitpont-gmx-interest",
+    description:
+      "Compare long and short open interest for GMX markets covered by Bitpont on Arbitrum. This read-only skill reports each market address, the exact difference in raw units, and the UTC observation time. No wallet or API key required.",
+    sourceUrls: [
+      "https://github.com/bitpont/agent-skills/tree/main/skills/bitpont-gmx-interest",
+      "https://www.bitpont.com/api/v1/read/gmx.markets",
+      "https://www.bitpont.com/developers/free-access/",
+    ],
+  },
+  {
     id: "eth-sh-tx",
     name: "ETH.sh Transactions",
     provider: "ETH.sh",
