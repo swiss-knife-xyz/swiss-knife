@@ -9,6 +9,7 @@ export default defineConfig({
     include: [
       "components/ToolsDrawer.spec.tsx",
       "components/MigrationBanner.spec.tsx",
+      "components/WinterQfBanner.spec.tsx",
       "lib/heroOmnibox.spec.ts",
       "lib/nameResolution.spec.ts",
       "components/HomePage/HeroSection/Omnibox.spec.tsx",

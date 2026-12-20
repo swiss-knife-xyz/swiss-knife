@@ -17,6 +17,7 @@ import { Github, BookOpen, Network } from "lucide-react";
 import { baseURL } from "@/config";
 import { ToolsMenu } from "./ToolsMenu";
 import { NotificationBar } from "./NotificationBar";
+import { WinterQfBanner } from "./WinterQfBanner";
 import { useAddressBook } from "@/hooks/useAddressBook";
 
 const CustomChainDrawer = dynamic(() =>
@@ -106,6 +107,7 @@ export const Navbar = () => {
         </HStack>
       </Flex>
 
+      <WinterQfBanner />
       {/* Notification Bar */}
       <NotificationBar />
 
