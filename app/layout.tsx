@@ -10,12 +10,12 @@ export const metadata = {
   }),
   icons: {
     icon: [
-      { url: "/favicon.svg?v=eth-mark-3", sizes: "any", type: "image/svg+xml" },
-      { url: "/icon.png?v=eth-mark-3", sizes: "192x192", type: "image/png" },
+      { url: "/favicon.svg?v=eth-mark-4", sizes: "any", type: "image/svg+xml" },
+      { url: "/icon.png?v=eth-mark-4", sizes: "192x192", type: "image/png" },
     ],
-    shortcut: "/favicon.ico?v=eth-mark-3",
+    shortcut: "/favicon.ico?v=eth-mark-4",
     apple: [
-      { url: "/apple-touch-icon.png?v=eth-mark-3", sizes: "180x180", type: "image/png" },
+      { url: "/apple-touch-icon.png?v=eth-mark-4", sizes: "180x180", type: "image/png" },
     ],
   },
 };
