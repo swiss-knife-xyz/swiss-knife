@@ -371,6 +371,21 @@ function connect(chainId: number) {
     deployContract: mocks.deploy,
   };
 }
+
+it("replaces the form's Connect Wallet button with Send Transaction after connecting", () => {
+  const query = `to=${address}&chainId=1`;
+  const ui = render(page(query));
+  const form = within(ui.container.querySelector<HTMLElement>("[data-tx-send-form]")!);
+  expect(form.getByRole("button", { name: "Connect Wallet" })).toBeTruthy();
+  expect(form.queryByRole("button", { name: "Send Transaction" })).toBeNull();
+
+  connect(1);
+  ui.rerender(page(query));
+  expect(form.queryByRole("button", { name: "Connect Wallet" })).toBeNull();
+  expect(form.getByRole("button", { name: "Send Transaction" }).hasAttribute("disabled")).toBe(false);
+  expect(mocks.send).not.toHaveBeenCalled();
+});
+
 it("switches networks on a separate click and does not silently replace the URL network", async () => {
   connect(1);
   const rendered = render(page(`to=${address}&chainId=8453`));

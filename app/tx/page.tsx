@@ -1097,27 +1097,29 @@ function SendTxContent() {
                 <Text color="gray.300">Simulate</Text>
               </HStack>
             </Button>
-            <Button
-              colorScheme="blue"
-              size="md"
-              leftIcon={<Icon as={FiSend} boxSize={4} />}
-              onClick={primaryAction}
-              isDisabled={
-                !connectedAddress || (!walletClient && !needsNetworkSwitch)
-              }
-              isLoading={isLoading || isSwitching}
-              loadingText={
-                isSwitching
-                  ? "Switching network"
-                  : status?.phase === "pending"
-                    ? "Confirming"
-                    : "Waiting for wallet"
-              }
-            >
-              {needsNetworkSwitch
-                ? `Switch to ${networkName}`
-                : "Send Transaction"}
-            </Button>
+            {connectedAddress ? (
+              <Button
+                colorScheme="blue"
+                size="md"
+                leftIcon={<Icon as={FiSend} boxSize={4} />}
+                onClick={primaryAction}
+                isDisabled={!walletClient && !needsNetworkSwitch}
+                isLoading={isLoading || isSwitching}
+                loadingText={
+                  isSwitching
+                    ? "Switching network"
+                    : status?.phase === "pending"
+                      ? "Confirming"
+                      : "Waiting for wallet"
+                }
+              >
+                {needsNetworkSwitch
+                  ? `Switch to ${networkName}`
+                  : "Send Transaction"}
+              </Button>
+            ) : (
+              <ConnectButton />
+            )}
           </HStack>
           {status && (
             <Box
