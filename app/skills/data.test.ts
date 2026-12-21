@@ -21,9 +21,9 @@ test("StalkChain research listing uses the directory profile and discloses accou
   );
 });
 
-test("Namera listing distinguishes skill installation from authorized local wallet tools", () => {
+test("Namera listing describes the SDK skill and its on-chain permission model", () => {
   const resource = skillResources.find(({ id }) => id === "namera-skills");
-  assert(resource, "Namera Skills must be listed");
+  assert(resource, "Namera must be listed");
   assert.equal(
     resource.url,
     "https://github.com/thenamespace/namera/tree/main/skills/namera"
@@ -32,20 +32,14 @@ test("Namera listing distinguishes skill installation from authorized local wall
     resource.install,
     "npx skills add thenamespace/namera --skill namera --yes"
   );
-  assert.deepEqual(resource.toolTypes, ["Skill", "MCP", "CLI", "API"]);
-  assert.deepEqual(resource.categories, [
-    "Wallet",
-    "Developer",
-    "Infrastructure",
-  ]);
-  assert.match(resource.description, /open-beta/i);
-  assert.match(resource.description, /local stdio MCP/);
-  assert.match(resource.description, /spending limits/);
-  assert.match(resource.description, /gas sponsorship.*subject to.*limits/i);
-  assert.match(
-    resource.description,
-    /separate.*CLI installation.*browser authorization/i
-  );
+  assert.deepEqual(resource.toolTypes, ["Skill"]);
+  assert.deepEqual(resource.categories, ["Wallet", "Developer", "Security"]);
+  assert.match(resource.description, /@namera-ai\/sdk/);
+  assert.match(resource.description, /session key/);
+  assert.match(resource.description, /enforced on chain/);
+  assert.match(resource.description, /never holding the owner's key/);
+  assert.match(resource.description, /AI-assisted internal audits/);
+  assert.doesNotMatch(resource.description, /MCP|CLI|open-beta/);
 });
 
 test("web3ctx listing identifies documented retrieval surfaces and setup limits", () => {
