@@ -24,9 +24,62 @@ export type ShutdownProject = {
   sources: { label: string; url: string; kind: "Primary" | "Reporting" }[];
 };
 
-export const archiveReviewedAt = "2026-12-15";
+export const archiveReviewedAt = "2026-12-22";
 
 export const shutdownProjects: ShutdownProject[] = [
+  {
+    id: "eclipse-mainnet",
+    name: "Eclipse Mainnet",
+    category: "Networks",
+    status: "Winding down",
+    announced: "2026-12-22",
+    closed: "2027-03-31",
+    dateNote:
+      "Deposits close January 15, 2027. The Eclipse bridge deadlines are February 15 to initiate ETH withdrawals and February 28 to claim them. Mainnet stops processing transactions on March 31. All four cutoffs are at 12:00 UTC.",
+    summary:
+      "Ethereum layer 2 network built on the Solana Virtual Machine. Eclipse Labs will continue developing other projects, including Human API.",
+    reason:
+      "The Eclipse Foundation said it had no plans for further network development and gave no reason for the decision.",
+    website: "https://www.eclipse.xyz/",
+    social: "https://x.com/EclipseFND",
+    logo: "/external/rip/eclipse-mainnet.jpg",
+    sources: [
+      {
+        label: "Eclipse Foundation wind-down and bridge deadlines",
+        url: "https://x.com/EclipseFND/status/2135250414010331478",
+        kind: "Primary",
+      },
+    ],
+  },
+  {
+    id: "notional",
+    name: "Notional Finance",
+    category: "DeFi",
+    status: "Winding down",
+    announced: "2026-12-21",
+    closed: "2027-03-01",
+    dateNote:
+      "Notional plans to take down all interfaces and end team support on March 1, 2027. NOTE staking will remain live, with withdrawals available directly through the contract. V1 users can claim remaining balances from the legacy contract.",
+    summary:
+      "DeFi protocol for fixed-rate lending and borrowing that also offered leveraged yield vaults.",
+    reason:
+      "Co-founder Teddy Woodward said the products were too complex for a broad audience and demand from experienced DeFi users could not sustain the business.",
+    website: "https://notional.finance/",
+    social: "https://x.com/NotionalFinance",
+    logo: "/external/rip/notional.jpg",
+    sources: [
+      {
+        label: "Notional shutdown schedule and contract access",
+        url: "https://blog.notional.finance/notional-is-shutting-down/",
+        kind: "Primary",
+      },
+      {
+        label: "Notional shutdown announcement",
+        url: "https://x.com/NotionalFinance/status/2135144707378327748",
+        kind: "Primary",
+      },
+    ],
+  },
   {
     id: "lazy-summer-protocol",
     name: "Lazy Summer Protocol",

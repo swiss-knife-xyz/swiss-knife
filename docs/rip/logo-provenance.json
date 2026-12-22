@@ -735,6 +735,22 @@
       ],
       "retrievedAt": "2026-12-15",
       "note": "Uses the shared Summer.fi brand mark. Canvas padded to a 400x400 square so the mark is not clipped by the rounded tile; paths and colors are unchanged."
+    },
+    {
+      "id": "notional",
+      "local": "/external/rip/notional.jpg",
+      "sources": [
+        "https://pbs.twimg.com/profile_images/1327058875627970561/zk8nf4kv_200x200.jpg"
+      ],
+      "retrievedAt": "2026-12-22"
+    },
+    {
+      "id": "eclipse-mainnet",
+      "local": "/external/rip/eclipse-mainnet.jpg",
+      "sources": [
+        "https://pbs.twimg.com/profile_images/1816156021519466496/FBQWKnR4_200x200.jpg"
+      ],
+      "retrievedAt": "2026-12-22"
     }
   ],
   "failedDownloads": []

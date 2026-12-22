@@ -616,11 +616,18 @@ function eventDate(project: ShutdownProject, basis: DateBasis) {
         : (project.closed ?? project.announced)) ?? ""
   );
 }
+function isScheduledEnd(project: ShutdownProject) {
+  return (
+    !!project.closed &&
+    (project.status === "Winding down" || project.closed > archiveReviewedAt)
+  );
+}
+
 function dateLabel(project: ShutdownProject, basis: DateBasis) {
   if (!eventDate(project, basis)) return "Exact date unavailable";
   if (basis === "announcements" || !project.closed)
     return project.dateKind === "Reporting" ? "Reporting date" : "Announcement";
-  return project.closed > archiveReviewedAt
+  return isScheduledEnd(project)
     ? "Scheduled service end"
     : "Closure / service end";
 }
@@ -856,10 +863,9 @@ function ProjectModal({
                 date: project.announced,
               },
               {
-                label:
-                  project.closed && project.closed > archiveReviewedAt
-                    ? "Scheduled closure"
-                    : "Service ended",
+                label: isScheduledEnd(project)
+                  ? "Scheduled closure"
+                  : "Service ended",
                 date: project.closed,
               },
             ].map((event, index) => (
