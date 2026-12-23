@@ -24,9 +24,32 @@ export type ShutdownProject = {
   sources: { label: string; url: string; kind: "Primary" | "Reporting" }[];
 };
 
-export const archiveReviewedAt = "2026-12-22";
+export const archiveReviewedAt = "2026-12-23";
 
 export const shutdownProjects: ShutdownProject[] = [
+  {
+    id: "cielo",
+    name: "Cielo",
+    category: "Analytics",
+    status: "Winding down",
+    announced: "2026-12-23",
+    closed: "2026-12-31",
+    dateNote:
+      "Tracking and trading will end in stages by December 31, 2026. All users can export tracked wallets as CSV files starting December 28. January 20, 2027 is the last day to withdraw funds and export wallets and data.",
+    summary:
+      "Cielo let users track onchain wallet activity and trade tokens through its web app and Telegram.",
+    reason: "Cielo did not give a reason for the shutdown.",
+    website: "https://cielo.finance/",
+    social: "https://x.com/CieloFinance",
+    logo: "/external/rip/cielo.jpg",
+    sources: [
+      {
+        label: "Cielo shutdown announcement and withdrawal deadlines",
+        url: "https://x.com/CieloFinance/status/2135753455922741272",
+        kind: "Primary",
+      },
+    ],
+  },
   {
     id: "eclipse-mainnet",
     name: "Eclipse Mainnet",

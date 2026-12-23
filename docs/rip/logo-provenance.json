@@ -2,6 +2,15 @@
   "retrievedAt": "2026-10-07",
   "assets": [
     {
+      "id": "cielo",
+      "local": "/external/rip/cielo.jpg",
+      "sources": [
+        "https://pbs.twimg.com/profile_images/2118359179760951296/S_YyEbiA_200x200.jpg"
+      ],
+      "retrievedAt": "2026-12-23",
+      "note": "Official @CieloFinance profile image."
+    },
+    {
       "id": "paystream",
       "local": "/external/rip/paystream.jpg",
       "sources": [

@@ -16,6 +16,7 @@ Research reviewed on October 7, 2026. X post text, quoted posts, expanded articl
 | [Trepa](https://x.com/trepa_io/status/2086748576483528920)            | Complete founder article recovered; final rounds, app closure and surviving wallet recovery distinguished.                 |
 | [Blast](https://x.com/blast/status/2106032805280891073)               | Official announcement reviewed; October 26 interface withdrawal deadline is not represented as a chain-stop date.          |
 | [Abstract](https://x.com/AbstractChain/status/2107554632675340420)    | Official full wind-down article reviewed; December 15 is a future scheduled chain shutdown.                                |
+| [Cielo](https://x.com/CieloFinance/status/2135753455922741272) | December 23 announcement confirms tracking and trading end by December 31, 2026. Withdrawals and exports remain available through January 20, 2027. |
 
 ## Evidence boundaries
 
