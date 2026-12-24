@@ -1,9 +1,9 @@
 import { getMetadata } from "@/utils";
 
 export const metadata = getMetadata({
-  title: "Viem Error Simulate | ETH.sh",
+  title: "Viem & RPC Simulator | ETH.sh",
   description:
-    "Paste viem contract error from console and simulate on Tenderly to debug.",
+    "Simulate a viem error or raw eth_call JSON request on Tenderly.",
   canonical: "https://calldata.eth.sh/viem-error-simulate",
   images: "https://eth.sh/api/og/calldata-viem-error-simulate",
 });

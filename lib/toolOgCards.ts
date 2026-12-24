@@ -38,9 +38,9 @@ export const toolOgCards = {
     description: ["Decode any calldata, even without an ABI ✨"],
   },
   "calldata-viem-error-simulate": {
-    title: "Viem Error Simulate",
+    title: "Viem & RPC Simulator",
     description: [
-      "Paste a viem contract error and",
+      "Paste a viem error or eth_call and",
       "simulate on Tenderly to debug 🪲",
     ],
   },

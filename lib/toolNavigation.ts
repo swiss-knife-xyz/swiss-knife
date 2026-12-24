@@ -6,7 +6,7 @@ import { getPath } from "@/utils";
 const pageLabels: Record<string, string> = {
   decoder: "Calldata Decoder",
   encoder: "Calldata Encoder",
-  "viem-error-simulate": "Viem Error Simulator",
+  "viem-error-simulate": "Viem & RPC Simulator",
   cowswap: "CowSwap Decoder",
   verify: "Cross-explorer Verification",
   eth: "ETH / Wei",

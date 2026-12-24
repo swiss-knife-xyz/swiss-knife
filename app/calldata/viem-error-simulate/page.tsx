@@ -19,8 +19,8 @@ import {
 import { SelectedOptionState } from "@/types";
 import { mainnet } from "viem/chains";
 import { generateTenderlyUrl } from "@/utils";
-import { zeroAddress } from "viem";
-import { FiPlay, FiGlobe, FiAlertCircle, FiExternalLink } from "react-icons/fi";
+import { parseSimulationInput } from "@/lib/simulationInput";
+import { FiPlay, FiGlobe, FiCode, FiExternalLink } from "react-icons/fi";
 
 const ViemErrorSimulate = () => {
   const [selectedNetworkOption, setSelectedNetworkOption] =
@@ -32,56 +32,23 @@ const ViemErrorSimulate = () => {
   const [error, setError] = useState("");
   const [tenderlyUrl, setTenderlyUrl] = useState("");
 
-  const parseTransactionData = (text: string) => {
-    try {
-      // Extract from address
-      const fromMatch = text.match(/from:\s+(\w+)/);
-      const from = fromMatch ? fromMatch[1] : zeroAddress;
-
-      // Extract to address
-      const toMatch = text.match(/to:\s+(\w+)/);
-      const to = toMatch ? toMatch[1] : "";
-
-      // Extract value and convert to wei
-      const valueMatch = text.match(/value:\s+([\d.]+)\s+ETH/);
-      const valueEth = valueMatch ? parseFloat(valueMatch[1]) : 0;
-      const valueWei = (valueEth * 1e18).toString();
-
-      // Extract data
-      const dataMatch = text.match(/data:\s+((0x)?[a-fA-F0-9]+)/);
-      let data = "";
-      if (dataMatch) {
-        data = dataMatch[1].trim();
-        if (!data.startsWith("0x")) {
-          data = "0x" + data;
-        }
-      }
-
-      if (!from || !to || !valueWei || !data) {
-        throw new Error("Failed to parse one or more required fields");
-      }
-
-      return { from, to, value: valueWei, data };
-    } catch (err) {
-      throw new Error(
-        "Failed to parse transaction data. Please check the input format."
-      );
-    }
+  const clearResult = () => {
+    setError("");
+    setTenderlyUrl("");
   };
 
   const handleSimulate = () => {
-    setError("");
-    setTenderlyUrl("");
+    clearResult();
     try {
-      const txData = parseTransactionData(input);
+      const txData = parseSimulationInput(input);
       const url = generateTenderlyUrl(
         txData,
         selectedNetworkOption!.value as number
       );
       setTenderlyUrl(url);
       window.open(url, "_blank");
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not parse input.");
     }
   };
 
@@ -100,18 +67,19 @@ const ViemErrorSimulate = () => {
       <Box mb={8} textAlign="center">
         <HStack justify="center" spacing={3} mb={4}>
           <Icon as={FiPlay} color="blue.400" boxSize={8} />
-          <Heading as="h1"
+          <Heading
+            as="h1"
             size="xl"
             color="gray.100"
             fontWeight="bold"
             letterSpacing="tight"
           >
-            Viem Error Simulate
+            Viem & RPC Simulator
           </Heading>
         </HStack>
         <Text color="gray.400" fontSize="lg" maxW="600px" mx="auto">
-          Paste a viem contract error to simulate the failed transaction on
-          Tenderly.
+          Paste a viem error, an eth_call request, or its call object. We’ll
+          detect the format automatically.
         </Text>
       </Box>
 
@@ -141,13 +109,16 @@ const ViemErrorSimulate = () => {
                   w: "100%",
                 }}
                 selectedOption={selectedNetworkOption}
-                setSelectedOption={setSelectedNetworkOption}
+                setSelectedOption={(option) => {
+                  clearResult();
+                  setSelectedNetworkOption(option);
+                }}
                 options={networkOptions}
               />
             </Box>
           </HStack>
 
-          {/* Error Input */}
+          {/* Simulation Input */}
           <Box
             p={4}
             bg="whiteAlpha.50"
@@ -156,26 +127,35 @@ const ViemErrorSimulate = () => {
             borderColor="whiteAlpha.200"
           >
             <HStack spacing={2} mb={3}>
-              <Icon as={FiAlertCircle} color="blue.400" boxSize={4} />
-              <Text color="gray.300" fontWeight="medium">
-                Viem Error
+              <Icon as={FiCode} color="blue.400" boxSize={4} />
+              <Text
+                as="label"
+                htmlFor="simulation-input"
+                color="gray.300"
+                fontWeight="medium"
+              >
+                Viem error or RPC JSON
               </Text>
             </HStack>
             <Textarea
+              id="simulation-input"
+              spellCheck={false}
               w="100%"
               height="250px"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={`Example:
-
-Error
-Execution reverted for an unknown reason.
-
-Raw Call Arguments:
+              onChange={(e) => {
+                clearResult();
+                setInput(e.target.value);
+              }}
+              placeholder={`Raw Call Arguments:
   from:   0xabc00...
   to:     0xfff00...
   value:  0.123 ETH
-  data:   0x860f81c4000...`}
+  data:   0x860f81c4000...
+
+or
+
+{"method":"eth_call","params":[{"to":"0x...","data":"0x..."},"latest"]}`}
               resize="none"
               data-gramm="false"
               bg="whiteAlpha.50"
@@ -191,6 +171,10 @@ Raw Call Arguments:
               fontSize="sm"
               fontFamily="mono"
             />
+            <Text mt={2} fontSize="sm" color="gray.400">
+              Missing sender defaults to the zero address. Missing value
+              defaults to 0 wei.
+            </Text>
           </Box>
 
           {/* Simulate Button */}

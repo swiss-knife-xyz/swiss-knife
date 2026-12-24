@@ -28,7 +28,7 @@ Formerly **Swiss-Knife.xyz**, rebuilt with a new interface and expanded toolset.
 | [Calldata Decoder](https://calldata.eth.sh/decoder) | Decode calldata, events, and reverts without a supplied ABI; inspect nested parameters and clear-signing summaries. |
 | [Calldata Encoder](https://calldata.eth.sh/encoder) | Encode function calls from an ABI or function signature. |
 | [CoW Protocol TWAP Verifier](https://calldata.eth.sh/cowswap) | Decode ComposableCoW TWAP orders and verify their appData hashes. |
-| [Viem Error Simulator](https://calldata.eth.sh/viem-error-simulate) | Turn viem contract errors into Tenderly simulations for debugging. |
+| [Viem & RPC Simulator](https://calldata.eth.sh/viem-error-simulate) | Turn viem errors or eth_call requests into Tenderly simulations. |
 | [Solidity Compiler](https://solidity.eth.sh/compiler) | Write, compile, and deploy Solidity contracts in the browser. |
 | [Wallet](https://wallet.eth.sh/bridge) | Connect dapps through WalletConnect, use DS Proxy and Coinbase Smart Wallet tools, and sign or verify messages and EIP-712 typed data. |
 | [Web3 App Store](https://apps.eth.sh/) | Browse dapps with transaction decoding built into the wallet flow. |
