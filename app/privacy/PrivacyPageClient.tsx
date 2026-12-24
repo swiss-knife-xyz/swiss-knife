@@ -54,7 +54,7 @@ const statusColorMap: Record<
   },
 };
 
-type FeeTone = "best" | "ok" | "caution";
+type FeeTone = "best" | "ok" | "caution" | "na";
 
 type FeeSummary = {
   deposit: string;
@@ -171,6 +171,24 @@ const feeSummaryByProtocolId: Record<string, FeeSummary> = {
       wait: "ok",
     },
   },
+  mirage: {
+    deposit: "0.15% base",
+    withdrawal: "0%",
+    transfer: "N/A",
+    wait: "Instant after KYT",
+    notes: {
+      deposit: [
+        "The service fee has a capped 0.15% base and varies with network conditions.",
+      ],
+      withdrawal: ["Direct to wallet. No withdrawal needed."],
+    },
+    tones: {
+      deposit: "ok",
+      withdrawal: "best",
+      transfer: "na",
+      wait: "best",
+    },
+  },
 };
 
 const feeToneStyles: Record<
@@ -186,6 +204,11 @@ const feeToneStyles: Record<
     color: "yellow.100",
     bg: "rgba(234,179,8,0.14)",
     border: "rgba(234,179,8,0.3)",
+  },
+  na: {
+    color: "gray.200",
+    bg: "rgba(148,163,184,0.10)",
+    border: "rgba(148,163,184,0.25)",
   },
   caution: {
     color: "orange.100",

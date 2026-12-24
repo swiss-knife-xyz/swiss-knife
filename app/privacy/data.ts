@@ -409,6 +409,67 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
       },
     ],
   },
+  {
+    id: "mirage",
+    name: "Mirage",
+    provider: "Mirage",
+    status: "Mainnet",
+    url: "https://www.mirageprivacy.com/",
+    logoDomain: "mirageprivacy.com",
+    accent: "#F96305",
+    bestFor:
+      "Sending stablecoins quickly and privately to one or many recipients.",
+    networks: ["Ethereum"],
+    assets: ["USDC", "USDT", "ETH"],
+    amountModel: "Choose the token and amount per recipient or import a CSV.",
+    depositFee:
+      "The service fee has a capped 0.15% base and varies with network conditions.",
+    withdrawalFee:
+      "No withdrawal fee. Funds arrive directly in the recipient’s wallet.",
+    transferFee: "N/A",
+    waitTime: "No waiting period after KYT clearance.",
+    transferModel:
+      "A node pays each recipient from its own wallet and proves delivery.",
+    privacyModel:
+      "Each incoming payment omits the sender’s funding address and the other recipients.",
+    cryptography:
+      "Encrypted payment instructions and a zero-knowledge proof for each transfer.",
+    compliance: "Automated KYT screening.",
+    custody:
+      "Non-custodial. The sender deploys one escrow per payment or batch.",
+    userCaveat:
+      "Senders can withdraw from their own escrow anytime before a node picks up the request.",
+    sources: [
+      {
+        label: "Send a private payment",
+        href: "https://docs.mirageprivacy.com/learn/getting-started/your-first-private-payment/",
+      },
+      {
+        label: "Batch payments",
+        href: "https://docs.mirageprivacy.com/learn/using-mirage/batch-payments/",
+      },
+      {
+        label: "Proof of delivery",
+        href: "https://docs.mirageprivacy.com/learn/privacy/zero-knowledge-proofs/",
+      },
+      {
+        label: "Fees and timing",
+        href: "https://docs.mirageprivacy.com/learn/help/fees-and-timing/",
+      },
+      {
+        label: "Privacy and compliance",
+        href: "https://docs.mirageprivacy.com/learn/help/privacy-and-compliance/",
+      },
+      {
+        label: "Payment recovery",
+        href: "https://docs.mirageprivacy.com/learn/using-mirage/payment-recovery/",
+      },
+      {
+        label: "Escrow contracts",
+        href: "https://github.com/MiragePrivacy/escrow",
+      },
+    ],
+  },
 ];
 
 export const privacyProtocolGroups: PrivacyProtocolGroup[] = [
@@ -441,6 +502,13 @@ export const privacyProtocolGroups: PrivacyProtocolGroup[] = [
     description:
       "Base-native ETH and USDC privacy pools with verified-user and 0xbow-screened deposit paths.",
     entries: privacyProtocols.filter((entry) => entry.id === "veil-cash"),
+  },
+  {
+    id: "mirage",
+    name: "Mirage",
+    description:
+      "Private stablecoin transfers on Ethereum. Recipients use their existing wallets without signing up or claiming funds.",
+    entries: privacyProtocols.filter((entry) => entry.id === "mirage"),
   },
 ];
 
