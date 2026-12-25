@@ -172,21 +172,24 @@ const feeSummaryByProtocolId: Record<string, FeeSummary> = {
     },
   },
   mirage: {
-    deposit: "0.15% base",
+    deposit: "Gas + quoted fee",
     withdrawal: "0%",
     transfer: "N/A",
-    wait: "Instant after KYT",
+    wait: "Est. 2–5 min",
     notes: {
       deposit: [
-        "The service fee has a capped 0.15% base and varies with network conditions.",
+        "The sender pays Ethereum gas to fund the escrow. Mirage quotes one service fee per payment or batch, with a 0.15% base adjusted for liquidity and execution costs.",
       ],
       withdrawal: ["Direct to wallet. No withdrawal needed."],
+      wait: [
+        "The payment form estimates 2–5 minutes. Delivery depends on Ethereum congestion and node liquidity.",
+      ],
     },
     tones: {
       deposit: "ok",
       withdrawal: "best",
       transfer: "na",
-      wait: "best",
+      wait: "ok",
     },
   },
 };

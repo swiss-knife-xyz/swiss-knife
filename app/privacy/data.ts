@@ -423,18 +423,20 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
     assets: ["USDC", "USDT", "ETH"],
     amountModel: "Choose the token and amount per recipient or import a CSV.",
     depositFee:
-      "The service fee has a capped 0.15% base and varies with network conditions.",
+      "The sender pays Ethereum gas to fund the escrow. Mirage quotes one service fee per payment or batch, with a 0.15% base adjusted for liquidity and execution costs.",
     withdrawalFee:
       "No withdrawal fee. Funds arrive directly in the recipient’s wallet.",
     transferFee: "N/A",
-    waitTime: "No waiting period after KYT clearance.",
+    waitTime:
+      "The payment form estimates 2–5 minutes. Delivery depends on Ethereum congestion and node liquidity.",
     transferModel:
       "A node pays each recipient from its own wallet and proves delivery.",
     privacyModel:
-      "Each incoming payment omits the sender’s funding address and the other recipients.",
+      "Each incoming payment omits the sender’s funding address and the other recipients. The asset, amount and time of each transfer remain public.",
     cryptography:
       "Encrypted payment instructions and a zero-knowledge proof for each transfer.",
-    compliance: "Automated KYT screening.",
+    compliance:
+      "The app’s signed quote includes the funding address, assets, amounts and salted participant commitments. After funding, the API screens each address separately and can link it to the same quote.",
     custody:
       "Non-custodial. The sender deploys one escrow per payment or batch.",
     userCaveat:
