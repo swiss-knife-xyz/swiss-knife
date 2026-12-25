@@ -54,7 +54,7 @@ const statusColorMap: Record<
   },
 };
 
-type FeeTone = "best" | "ok" | "caution";
+type FeeTone = "best" | "ok" | "caution" | "na";
 
 type FeeSummary = {
   deposit: string;
@@ -171,6 +171,27 @@ const feeSummaryByProtocolId: Record<string, FeeSummary> = {
       wait: "ok",
     },
   },
+  mirage: {
+    deposit: "Gas + quoted fee",
+    withdrawal: "0%",
+    transfer: "N/A",
+    wait: "Est. 2–5 min",
+    notes: {
+      deposit: [
+        "The sender pays Ethereum gas to fund the escrow. Mirage quotes one service fee per payment or batch, with a 0.15% base adjusted for liquidity and execution costs.",
+      ],
+      withdrawal: ["Direct to wallet. No withdrawal needed."],
+      wait: [
+        "The payment form estimates 2–5 minutes. Delivery depends on Ethereum congestion and node liquidity.",
+      ],
+    },
+    tones: {
+      deposit: "ok",
+      withdrawal: "best",
+      transfer: "na",
+      wait: "ok",
+    },
+  },
 };
 
 const feeToneStyles: Record<
@@ -186,6 +207,11 @@ const feeToneStyles: Record<
     color: "yellow.100",
     bg: "rgba(234,179,8,0.14)",
     border: "rgba(234,179,8,0.3)",
+  },
+  na: {
+    color: "gray.200",
+    bg: "rgba(148,163,184,0.10)",
+    border: "rgba(148,163,184,0.25)",
   },
   caution: {
     color: "orange.100",
@@ -823,7 +849,7 @@ const MobileProtocolCard = ({
           }
         />
         <DetailBlock
-          label="Transfer"
+          label="In-pool transfer"
           value={
             <FeeCell
               value={summary.transfer}
@@ -908,7 +934,7 @@ const ProtocolDetails = ({ protocol }: { protocol: PrivacyProtocolEntry }) => (
       <DetailBlock label="Amount model" value={protocol.amountModel} />
       <DetailBlock label="Deposit fee" value={protocol.depositFee} />
       <DetailBlock label="Withdraw fee" value={protocol.withdrawalFee} />
-      <DetailBlock label="Transfer fee" value={protocol.transferFee} />
+      <DetailBlock label="In-pool transfer fee" value={protocol.transferFee} />
       <DetailBlock label="Wait / approval" value={protocol.waitTime} />
       <DetailBlock label="Transfer model" value={protocol.transferModel} />
       <DetailBlock label="Privacy model" value={protocol.privacyModel} />

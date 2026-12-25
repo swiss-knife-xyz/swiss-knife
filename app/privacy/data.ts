@@ -409,6 +409,77 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
       },
     ],
   },
+  {
+    id: "mirage",
+    name: "Mirage",
+    provider: "Mirage",
+    status: "Mainnet",
+    url: "https://www.mirageprivacy.com/",
+    logoDomain: "mirageprivacy.com",
+    accent: "#F96305",
+    bestFor:
+      "Sending stablecoins quickly and privately to one or many recipients.",
+    networks: ["Ethereum"],
+    assets: ["USDC", "USDT", "ETH"],
+    amountModel: "Choose the token and amount per recipient or import a CSV.",
+    depositFee:
+      "The sender pays Ethereum gas to fund the escrow. Mirage quotes one service fee per payment or batch, with a 0.15% base adjusted for liquidity and execution costs.",
+    withdrawalFee:
+      "No withdrawal fee. Funds arrive directly in the recipient’s wallet.",
+    transferFee: "N/A",
+    waitTime:
+      "The payment form estimates 2–5 minutes. Delivery depends on Ethereum congestion and node liquidity.",
+    transferModel:
+      "A node pays each recipient from its own wallet and proves delivery.",
+    privacyModel:
+      "Each incoming payment omits the sender’s funding address and the other recipients. The asset, amount and time of each transfer remain public.",
+    cryptography:
+      "Encrypted payment instructions and a zero-knowledge proof for each transfer.",
+    compliance:
+      "The app’s signed quote includes the funding address, assets, amounts and salted participant commitments. After funding, the API screens each address separately and can link it to the same quote.",
+    custody:
+      "Non-custodial. The sender deploys one escrow per payment or batch.",
+    userCaveat:
+      "Mirage is in open beta. Its technical FAQ says the protocol has not undergone a formal security audit. Senders can recover the remaining escrow balance when no node has an active reservation. Some older escrows also require a 30-minute wait after funding.",
+    sources: [
+      {
+        label: "Send a private payment",
+        href: "https://docs.mirageprivacy.com/learn/getting-started/your-first-private-payment/",
+      },
+      {
+        label: "Batch payments",
+        href: "https://docs.mirageprivacy.com/learn/using-mirage/batch-payments/",
+      },
+      {
+        label: "Proof of delivery",
+        href: "https://docs.mirageprivacy.com/learn/privacy/zero-knowledge-proofs/",
+      },
+      {
+        label: "Fees and timing",
+        href: "https://docs.mirageprivacy.com/learn/help/fees-and-timing/",
+      },
+      {
+        label: "Privacy and compliance",
+        href: "https://docs.mirageprivacy.com/learn/help/privacy-and-compliance/",
+      },
+      {
+        label: "Payment recovery",
+        href: "https://docs.mirageprivacy.com/learn/using-mirage/payment-recovery/",
+      },
+      {
+        label: "Open beta announcement",
+        href: "https://www.mirageprivacy.com/blog/mirage-open-beta-zk-escrows-and-encrypted-workspaces/",
+      },
+      {
+        label: "Security audit status",
+        href: "https://docs.mirageprivacy.com/developers/technical-faq/#has-mirage-been-audited",
+      },
+      {
+        label: "Escrow contracts",
+        href: "https://github.com/MiragePrivacy/escrow",
+      },
+    ],
+  },
 ];
 
 export const privacyProtocolGroups: PrivacyProtocolGroup[] = [
@@ -441,6 +512,13 @@ export const privacyProtocolGroups: PrivacyProtocolGroup[] = [
     description:
       "Base-native ETH and USDC privacy pools with verified-user and 0xbow-screened deposit paths.",
     entries: privacyProtocols.filter((entry) => entry.id === "veil-cash"),
+  },
+  {
+    id: "mirage",
+    name: "Mirage",
+    description:
+      "Private stablecoin transfers on Ethereum. Recipients use their existing wallets without signing up or claiming funds.",
+    entries: privacyProtocols.filter((entry) => entry.id === "mirage"),
   },
 ];
 
