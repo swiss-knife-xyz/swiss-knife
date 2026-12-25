@@ -440,7 +440,7 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
     custody:
       "Non-custodial. The sender deploys one escrow per payment or batch.",
     userCaveat:
-      "Senders can withdraw from their own escrow anytime before a node picks up the request.",
+      "Mirage is in open beta. Its technical FAQ says the protocol has not undergone a formal security audit. Senders can withdraw from their own escrow anytime before a node picks up the request.",
     sources: [
       {
         label: "Send a private payment",
@@ -465,6 +465,14 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
       {
         label: "Payment recovery",
         href: "https://docs.mirageprivacy.com/learn/using-mirage/payment-recovery/",
+      },
+      {
+        label: "Open beta announcement",
+        href: "https://www.mirageprivacy.com/blog/mirage-open-beta-zk-escrows-and-encrypted-workspaces/",
+      },
+      {
+        label: "Security audit status",
+        href: "https://docs.mirageprivacy.com/developers/technical-faq/#has-mirage-been-audited",
       },
       {
         label: "Escrow contracts",
