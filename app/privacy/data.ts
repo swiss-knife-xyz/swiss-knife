@@ -440,7 +440,7 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
     custody:
       "Non-custodial. The sender deploys one escrow per payment or batch.",
     userCaveat:
-      "Mirage is in open beta. Its technical FAQ says the protocol has not undergone a formal security audit. Senders can withdraw from their own escrow anytime before a node picks up the request.",
+      "Mirage is in open beta. Its technical FAQ says the protocol has not undergone a formal security audit. Senders can recover the remaining escrow balance when no node has an active reservation. Some older escrows also require a 30-minute wait after funding.",
     sources: [
       {
         label: "Send a private payment",

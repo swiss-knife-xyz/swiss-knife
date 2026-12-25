@@ -849,7 +849,7 @@ const MobileProtocolCard = ({
           }
         />
         <DetailBlock
-          label="Transfer"
+          label="In-pool transfer"
           value={
             <FeeCell
               value={summary.transfer}
@@ -934,7 +934,7 @@ const ProtocolDetails = ({ protocol }: { protocol: PrivacyProtocolEntry }) => (
       <DetailBlock label="Amount model" value={protocol.amountModel} />
       <DetailBlock label="Deposit fee" value={protocol.depositFee} />
       <DetailBlock label="Withdraw fee" value={protocol.withdrawalFee} />
-      <DetailBlock label="Transfer fee" value={protocol.transferFee} />
+      <DetailBlock label="In-pool transfer fee" value={protocol.transferFee} />
       <DetailBlock label="Wait / approval" value={protocol.waitTime} />
       <DetailBlock label="Transfer model" value={protocol.transferModel} />
       <DetailBlock label="Privacy model" value={protocol.privacyModel} />
