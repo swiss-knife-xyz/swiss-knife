@@ -5,7 +5,7 @@ import { FileNode } from "./types";
  */
 export function buildFileTree(
   sources: Record<string, string>,
-  targetFileName?: string,
+  targetPath?: string,
   options: { folders?: string[]; fileIds?: Record<string, string>; compactFolders?: boolean; sortLast?: (path: string) => boolean } = {}
 ): FileNode[] {
   if (!sources || (Object.keys(sources).length === 0 && !options.folders?.length)) {
@@ -34,7 +34,7 @@ export function buildFileTree(
       currentPath = currentPath ? `${currentPath}/${part}` : part;
 
       if (!nodeMap.has(currentPath)) {
-        const isTarget = isFile && targetFileName ? filePath.endsWith(targetFileName) : false;
+        const isTarget = isFile && filePath === targetPath;
 
         // Create node - folders have children array, files don't
         const node: FileNode = isFile
@@ -153,7 +153,7 @@ export function findTargetFile(
   // If contract name provided, try to find matching file
   if (contractName) {
     const targetPath = paths.find(
-      p => p.endsWith(`${contractName}.sol`) || p.includes(`/${contractName}.sol`)
+      p => p === `${contractName}.sol` || p.endsWith(`/${contractName}.sol`)
     );
     if (targetPath) return targetPath;
   }

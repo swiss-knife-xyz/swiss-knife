@@ -89,8 +89,7 @@ export function SourceCodeExplorer({
       { id: activeTabId, mode: diffViewMode },
     ];
   }, [activeTabId, diffViewMode, tabs]);
-  // Track which sourceCode we've initialized for
-  const initializedForRef = useRef<Record<string, string> | null>(null);
+  const initializedForRef = useRef<{ sources: Record<string, string>; target?: string; diff: boolean } | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOptions, setSearchOptions] = useState<SearchOptions>({ caseSensitive: false, regex: false });
   // Monaco editor instance ref
@@ -158,18 +157,11 @@ export function SourceCodeExplorer({
     }
   }, [activeFileDiff, diffViewMode]);
 
-  // Build file tree from source code
-  const fileTree = useMemo(() => {
-    if (!sourceCode || Object.keys(sourceCode).length === 0) return [];
-    const target = targetFileName || findTargetFile(sourceCode, contractName);
-    const targetName = target?.split("/").pop();
-    return buildFileTree(sourceCode, targetName);
-  }, [sourceCode, targetFileName, contractName]);
-
-  // Find target file path
   const targetPath = useMemo(() => {
-    return targetFileName || findTargetFile(sourceCode, contractName);
+    if (targetFileName && Object.hasOwn(sourceCode, targetFileName)) return targetFileName;
+    return findTargetFile(sourceCode, contractName);
   }, [sourceCode, targetFileName, contractName]);
+  const fileTree = useMemo(() => buildFileTree(sourceCode, targetPath), [sourceCode, targetPath]);
 
   // Initialize tabs
   // In diff mode: auto-open all files with changes as pinned tabs
@@ -179,15 +171,13 @@ export function SourceCodeExplorer({
       return;
     }
 
-    // Reset tabs when a new comparison supplies fresh source content.
-    const sourceKey = sourceCode;
+    // Verified names can arrive after the source bundle. Update only the pin in that case.
+    const previous = initializedForRef.current;
+    const sameBundle = previous?.sources === sourceCode && previous.diff === isDiffMode;
+    if (sameBundle && (isDiffMode || previous.target === targetPath)) return;
+    initializedForRef.current = { sources: sourceCode, target: targetPath, diff: isDiffMode };
 
-    // Skip if already initialized for this sourceCode
-    if (initializedForRef.current === sourceKey) {
-      return;
-    }
-
-    tabHistory.current = [];
+    if (!sameBundle) tabHistory.current = [];
     if (isDiffMode && diffData) {
       // In diff mode, open all files with changes as pinned tabs
       const changedTabs: TabData[] = [];
@@ -219,33 +209,21 @@ export function SourceCodeExplorer({
         setTabs([{ id: filePath, name: fileName, path: filePath, content: sourceCode[filePath], isPinned: true, isTarget: false }]);
         setActiveTabId(filePath);
       }
-    } else {
-      // Normal mode: open target file
-      let filePath: string;
-      let isTarget = false;
-
-      if (targetPath && sourceCode[targetPath]) {
-        filePath = targetPath;
-        isTarget = true;
-      } else {
-        filePath = Object.keys(sourceCode)[0];
-      }
-
-      const fileName = filePath.split("/").pop() || filePath;
-      const initialTab: TabData = {
-        id: filePath,
-        name: fileName,
-        path: filePath,
-        content: sourceCode[filePath],
+    } else if (targetPath) {
+      const pinned: TabData = {
+        id: targetPath,
+        name: targetPath.split("/").pop() || targetPath,
+        path: targetPath,
+        content: sourceCode[targetPath],
         isPinned: true,
-        isTarget,
+        isTarget: true,
       };
 
-      setTabs([initialTab]);
-      setActiveTabId(filePath);
+      setTabs(current => sameBundle
+        ? [pinned, ...current.filter(tab => !tab.isPinned && tab.path !== targetPath)]
+        : [pinned]);
+      setActiveTabId(current => sameBundle && current !== previous.target ? current : targetPath);
     }
-
-    initializedForRef.current = sourceKey;
   }, [sourceCode, targetPath, isDiffMode, diffData]);
 
   // Open or switch to a file

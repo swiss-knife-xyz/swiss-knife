@@ -74,3 +74,39 @@ it("returns from an annotation-opened tab to the last active file and its source
   expect(screen.queryByRole("tab", { name: "D.sol" })).toBeNull();
   expect(mountedEditors.at(-1).value).toBe(sources["B.sol"]);
 });
+
+it("replaces the fallback pin when the verified contract name arrives after the sources", () => {
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const sources = {
+    "lib/ens-contracts/contracts/registry/ENS.sol": "interface ENS {}",
+    "lib/IBaseRegistrar.sol": "interface IBaseRegistrar {}",
+    "src/L2/BaseRegistrar.sol": "contract BaseRegistrar {}",
+  };
+  const explorer = (contractName?: string) => (
+    <ChakraProvider><SourceCodeExplorer sourceCode={sources} contractName={contractName} /></ChakraProvider>
+  );
+  const view = render(explorer());
+  expect(screen.getByRole("tab", { name: "lib/ens-contracts/contracts/registry/ENS.sol" })).toBeTruthy();
+  view.rerender(explorer("BaseRegistrar"));
+  expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["BaseRegistrar.sol"]);
+  expect(screen.queryByRole("button", { name: "Close tab" })).toBeNull();
+  expect(mountedEditors.at(-1).value).toBe(sources["src/L2/BaseRegistrar.sol"]);
+});
+
+it("keeps the user's active file when promoting an already open tab to the verified target", () => {
+  Element.prototype.scrollIntoView = vi.fn();
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  const sources = { "A.sol": "interface A {}", "B.sol": "contract B {}", "C.sol": "library C {}" };
+  const explorer = (contractName?: string) => (
+    <ChakraProvider><SourceCodeExplorer sourceCode={sources} contractName={contractName} /></ChakraProvider>
+  );
+  const view = render(explorer());
+  fireEvent.click(screen.getByText("B.sol"));
+  fireEvent.click(screen.getByText("C.sol"));
+  view.rerender(explorer("B"));
+  expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["B.sol", "C.sol"]);
+  expect(screen.getByRole("tab", { name: "C.sol" }).getAttribute("aria-selected")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Close tab" }));
+  expect(screen.getByRole("tab", { name: "B.sol" }).getAttribute("aria-selected")).toBe("true");
+});
