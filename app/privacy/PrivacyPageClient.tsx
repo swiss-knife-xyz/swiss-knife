@@ -23,7 +23,7 @@ import {
   WrapItem,
 } from "@chakra-ui/react";
 import { ArrowUpRight } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Layout } from "@/components/Layout";
 import type { LinkPreview } from "@/lib/linkPreview";
 import {
@@ -204,26 +204,6 @@ const feeSummaryByProtocolId: Record<string, FeeSummary> = {
     },
     tones: { deposit: "na", withdrawal: "na", transfer: "na", wait: "ok" },
   },
-  "veil-cash": {
-    deposit: "0.3%",
-    withdrawal: "0% extra fee",
-    transfer: "0% extra fee",
-    wait: "Instant or KYT:\n~15m",
-    notes: {
-      wait: [
-        "KYT = Know Your Transaction screening.",
-        "Verified users can enter instantly.",
-        "For 0xbow screening, Veil docs say most checks finish in about 15 minutes; complex cases can take up to 5 days.",
-        "A 6-hour holding-period flow applies, but cleared deposits can move forward before the full 6 hours.",
-      ],
-    },
-    tones: {
-      deposit: "ok",
-      withdrawal: "best",
-      transfer: "best",
-      wait: "ok",
-    },
-  },
   mirage: {
     deposit: "Gas + quoted fee",
     withdrawal: "0%",
@@ -247,36 +227,29 @@ const feeSummaryByProtocolId: Record<string, FeeSummary> = {
   },
 };
 
-const feeToneStyles: Record<
-  FeeTone,
-  { color: string; bg: string; border: string }
-> = {
+const feeToneStyles: Record<FeeTone, { color: string; bg: string }> = {
   best: {
-    color: "green.100",
-    bg: "rgba(34,197,94,0.13)",
-    border: "rgba(34,197,94,0.32)",
+    color: "#54F5A5",
+    bg: "#0B3127",
   },
   ok: {
-    color: "yellow.100",
-    bg: "rgba(234,179,8,0.14)",
-    border: "rgba(234,179,8,0.3)",
-  },
-  na: {
-    color: "gray.200",
-    bg: "rgba(148,163,184,0.10)",
-    border: "rgba(148,163,184,0.25)",
+    color: "#FFD453",
+    bg: "#35290D",
   },
   caution: {
-    color: "orange.100",
-    bg: "rgba(249,115,22,0.14)",
-    border: "rgba(249,115,22,0.32)",
+    color: "#FF808B",
+    bg: "#391723",
+  },
+  na: {
+    color: "#B5B9C4",
+    bg: "#1C1D23",
   },
 };
 
 const feeLegendItems: Array<{ tone: FeeTone; label: string }> = [
-  { tone: "best", label: "Best: 0% / no extra fee" },
-  { tone: "ok", label: "Low fixed fee / known check" },
-  { tone: "caution", label: "Variable / capped / limited" },
+  { tone: "best", label: "No extra fee or wait" },
+  { tone: "ok", label: "Low fee or standard check" },
+  { tone: "caution", label: "Variable fee or limited support" },
 ];
 
 const getFaviconUrl = (domain: string) =>
@@ -435,7 +408,7 @@ const ProtocolLogo = ({
         </Text>
       ) : (
         <Image
-          src={getFaviconUrl(protocol.logoDomain)}
+          src={protocol.logoSrc ?? getFaviconUrl(protocol.logoDomain)}
           alt={`${protocol.name} logo`}
           boxSize={`${Math.max(size - 12, 22)}px`}
           rounded="sm"
@@ -645,7 +618,7 @@ const FeeNoteTooltip = ({
       hasArrow
       maxW="360px"
     >
-      <Box as="span" display="inline-flex" cursor="help">
+      <Box display="flex" flex="1" cursor="help">
         {children}
       </Box>
     </Tooltip>
@@ -665,54 +638,45 @@ const FeeCell = ({
 
   return (
     <FeeNoteTooltip note={note}>
-      <Box
-        as="span"
-        display="inline-flex"
-        alignItems="center"
-        justifyContent="center"
-        maxW="100%"
-        minH="30px"
-        px={2.5}
-        py={1}
-        rounded="md"
+      <Flex
+        flex="1"
+        align="center"
+        justify="center"
+        px={3}
+        py={3}
         bg={colors.bg}
-        border="1px solid"
-        borderColor={colors.border}
         color={colors.color}
         fontSize="sm"
         lineHeight="18px"
-        fontWeight="semibold"
+        fontWeight="bold"
+        sx={{ fontVariantNumeric: "tabular-nums" }}
+        transition="filter 120ms ease"
+        _hover={{ filter: "brightness(1.18)" }}
         textAlign="center"
+        overflowWrap="anywhere"
+        whiteSpace="pre-line"
       >
-        <Text as="span" overflowWrap="anywhere" whiteSpace="pre-line">
-          {value}
-        </Text>
-      </Box>
+        {value}
+      </Flex>
     </FeeNoteTooltip>
   );
 };
 
 const FeeLegend = () => (
-  <Wrap spacing={2} mb={3}>
-    {feeLegendItems.map((item) => {
-      const colors = feeToneStyles[item.tone];
-
+  <Wrap spacingX={5} spacingY={2} mb={3}>
+    {feeLegendItems.map(({ tone, label }) => {
+      const { color } = feeToneStyles[tone];
       return (
-        <WrapItem key={item.tone}>
-          <HStack
-            spacing={2}
-            minH="28px"
-            px={2.5}
-            py={1}
-            rounded="md"
-            bg={colors.bg}
-            border="1px solid"
-            borderColor={colors.border}
-            color={colors.color}
-          >
-            <Box boxSize="7px" rounded="full" bg={colors.color} />
-            <Text fontSize="xs" fontWeight="semibold" lineHeight="16px">
-              {item.label}
+        <WrapItem key={tone}>
+          <HStack spacing={2} minH="24px">
+            <Box
+              boxSize="8px"
+              rounded="full"
+              bg={color}
+              boxShadow={`0 0 9px ${color}55`}
+            />
+            <Text fontSize="xs" color="text.secondary" fontWeight="medium">
+              {label}
             </Text>
           </HStack>
         </WrapItem>
@@ -754,12 +718,22 @@ const ProtocolHeading = ({
   </HStack>
 );
 
+const gridLine = "#53535C";
+
+const featureDividers = {
+  "& > :nth-of-type(n+3)": {
+    borderLeft: "1px solid",
+    borderColor: gridLine,
+    textAlign: "center",
+  },
+};
+
 const TableHeaderCell = ({ children }: { children: ReactNode }) => (
   <Box
     role="columnheader"
     px={4}
     py={3}
-    color="text.tertiary"
+    color="#B0B5C2"
     fontSize="11px"
     fontWeight="semibold"
     textTransform="uppercase"
@@ -791,6 +765,11 @@ function comparisonCells(protocol: PrivacyProtocolEntry, view: View) {
     ].map((value, index) => (
       <Text
         key={comparisonViews.Privacy[index]}
+        px={3}
+        py={3}
+        alignSelf="center"
+        textAlign="center"
+        w="full"
         fontSize="sm"
         color="text.primary"
         fontWeight="medium"
@@ -821,9 +800,9 @@ const ProtocolTableRow = ({ protocol, view }: ComparisonRowProps) => {
     <Grid
       role="row"
       templateColumns={TABLE_COLUMNS}
+      sx={featureDividers}
       alignItems="center"
-      borderTop="1px solid"
-      borderColor="border.subtle"
+      _notFirst={{ borderTop: "1px solid", borderColor: gridLine }}
       _hover={{ bg: "rgba(255,255,255,0.025)" }}
     >
       <Box role="cell" px={4} py={4} minW={0}>
@@ -860,8 +839,8 @@ const ProtocolTableRow = ({ protocol, view }: ComparisonRowProps) => {
         <Box
           key={comparisonViews[view][index]}
           role="cell"
-          px={4}
-          py={4}
+          display="flex"
+          alignSelf="stretch"
           minW={0}
         >
           {cell}
@@ -877,7 +856,7 @@ const MobileProtocolCard = ({ protocol, view }: ComparisonRowProps) => {
       rounded="lg"
       bg="rgba(255,255,255,0.04)"
       border="1px solid"
-      borderColor="border.subtle"
+      borderColor={gridLine}
       p={4}
     >
       <Flex align="flex-start" justify="space-between" gap={3}>
@@ -909,13 +888,32 @@ const MobileProtocolCard = ({ protocol, view }: ComparisonRowProps) => {
         <ChainAssetSummary protocol={protocol} assetLimit={4} />
       </Box>
 
-      <SimpleGrid columns={2} spacing={2.5} mt={4}>
+      <SimpleGrid
+        columns={2}
+        spacing="1px"
+        bg={gridLine}
+        rounded="md"
+        overflow="hidden"
+        mt={4}
+      >
         {comparisonCells(protocol, view).map((cell, index) => (
-          <DetailBlock
+          <Flex
             key={comparisonViews[view][index]}
-            label={comparisonViews[view][index]}
-            value={cell}
-          />
+            direction="column"
+            bg="bg.base"
+            minW={0}
+          >
+            <Text
+              py={1.5}
+              fontSize="11px"
+              textAlign="center"
+              color="text.tertiary"
+              fontWeight="semibold"
+            >
+              {comparisonViews[view][index]}
+            </Text>
+            {cell}
+          </Flex>
         ))}
       </SimpleGrid>
     </Box>
@@ -928,56 +926,91 @@ const ComparisonTable = ({
 }: {
   protocols: PrivacyProtocolEntry[];
   view: View;
-}) => (
-  <Box>
-    {view === "Fees" ? (
-      <FeeLegend />
-    ) : (
-      <Text mb={3} fontSize="sm" color="text.secondary">
-        What a public observer sees during a payment. Shielded rows describe
-        internal transfers where available. Deposits and withdrawals can reveal
-        addresses and amounts. Stealth addresses hide the link to a recipient’s
-        usual wallet.
-      </Text>
-    )}
+}) => {
+  const headerRef = useRef<HTMLDivElement>(null);
+  return (
+    <Box>
+      {view === "Fees" ? (
+        <FeeLegend />
+      ) : (
+        <Text mb={3} fontSize="sm" color="text.secondary">
+          What a public observer sees during a payment. Shielded rows describe
+          internal transfers where available. Deposits and withdrawals can
+          reveal addresses and amounts. Stealth addresses hide the link to a
+          recipient’s usual wallet.
+        </Text>
+      )}
 
-    <Box
-      display={{ base: "none", md: "block" }}
-      rounded="lg"
-      bg="rgba(255,255,255,0.032)"
-      border="1px solid"
-      borderColor="border.subtle"
-      overflowX="auto"
-      role="table"
-      aria-label={view + " comparison"}
-    >
-      <Box minW={TABLE_MIN_WIDTH}>
-        <Grid
-          role="row"
-          templateColumns={TABLE_COLUMNS}
-          bg="rgba(255,255,255,0.05)"
-          borderBottom="1px solid"
-          borderColor="border.subtle"
+      <Box
+        display={{ base: "none", md: "block" }}
+        rounded="lg"
+        bg="rgba(255,255,255,0.032)"
+        border="1px solid"
+        borderColor={gridLine}
+        role="table"
+        aria-label={view + " comparison"}
+      >
+        {/* Keep sticky positioning outside the horizontal scroll container. */}
+        <Box
+          ref={headerRef}
+          position="sticky"
+          top={0}
+          zIndex={1}
+          overflow="hidden"
+          bg="bg.base"
+          roundedTop="lg"
         >
-          <TableHeaderCell>Protocol</TableHeaderCell>
-          <TableHeaderCell>Chains / Assets</TableHeaderCell>
-          {comparisonViews[view].map((label) => (
-            <TableHeaderCell key={label}>{label}</TableHeaderCell>
-          ))}
-        </Grid>
-        {protocols.map((protocol) => (
-          <ProtocolTableRow key={protocol.id} protocol={protocol} view={view} />
-        ))}
+          <Grid
+            minW={TABLE_MIN_WIDTH}
+            sx={featureDividers}
+            role="row"
+            templateColumns={TABLE_COLUMNS}
+            bg="rgba(255,255,255,0.085)"
+            boxShadow={`inset 0 -1px ${gridLine}`}
+          >
+            <TableHeaderCell>Protocol</TableHeaderCell>
+            <TableHeaderCell>Chains / Assets</TableHeaderCell>
+            {comparisonViews[view].map((label) => (
+              <TableHeaderCell key={label}>{label}</TableHeaderCell>
+            ))}
+          </Grid>
+        </Box>
+        <Box
+          overflowX="auto"
+          roundedBottom="lg"
+          onScroll={(event) => {
+            if (headerRef.current)
+              headerRef.current.scrollLeft = event.currentTarget.scrollLeft;
+          }}
+        >
+          <Box minW={TABLE_MIN_WIDTH}>
+            {protocols.map((protocol) => (
+              <ProtocolTableRow
+                key={protocol.id}
+                protocol={protocol}
+                view={view}
+              />
+            ))}
+          </Box>
+        </Box>
       </Box>
-    </Box>
 
-    <VStack display={{ base: "flex", md: "none" }} align="stretch" spacing={3}>
-      {protocols.map((protocol) => (
-        <MobileProtocolCard key={protocol.id} protocol={protocol} view={view} />
-      ))}
-    </VStack>
-  </Box>
-);
+      <VStack
+        display={{ base: "flex", md: "none" }}
+        align="stretch"
+        spacing={3}
+      >
+        {protocols.map((protocol) => (
+          <MobileProtocolCard
+            key={protocol.id}
+            protocol={protocol}
+            view={view}
+          />
+        ))}
+      </VStack>
+    </Box>
+  );
+};
 
 const ProtocolDetails = ({ protocol }: { protocol: PrivacyProtocolEntry }) => (
   <Box

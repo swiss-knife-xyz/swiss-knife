@@ -21,7 +21,7 @@ const shortDepositFeeByProtocolId: Record<string, string> = {
   railgun: "0.25% shield",
   "privacy-pools-v1": "0%-0.5% vetting",
   "privacy-pools-v2": "0%",
-  "veil-cash": "0.3% deposit",
+  "tacit-starfish": "Leader fee",
 };
 
 export async function GET(request: Request) {

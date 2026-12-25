@@ -47,6 +47,7 @@ export type PrivacyProtocolEntry = {
   status: PrivacyStatus;
   url: string;
   logoDomain: string;
+  logoSrc?: string;
   logoBg?: string;
   accent: string;
   bestFor: string;
@@ -386,146 +387,6 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
     ],
   },
   {
-    id: "veil-cash",
-    ...shieldedTransfer,
-    name: "Veil Cash",
-    provider: "Veil Cash",
-    status: "Mainnet",
-    url: "https://www.veil.cash/",
-    logoDomain: "veil.cash",
-    accent: "#7DE2D1",
-    bestFor:
-      "Base users who want arbitrary ETH / USDC private transfers with built-in screening.",
-    networks: ["Base"],
-    assets: ["ETH", "USDC"],
-    amountModel:
-      "Arbitrary ETH and USDC deposits, private transfers, and withdrawals.",
-    depositFee:
-      "0.3% on deposits, taken in the same deposit transaction in the app. Minimum shielded amounts are 0.01 ETH or 20 USDC after the fee.",
-    withdrawalFee: "Withdrawals use Veil's relayer with no extra relay fee.",
-    transferFee:
-      "Private transfers use Veil's relayer with no extra relay fee.",
-    waitTime:
-      "Verified users can be instant. 0xbow screening is usually under 15 minutes, can take up to 5 days, and may include a 6 hour holding period.",
-    transferModel:
-      "Transfer inside the pool to a registered recipient, or withdraw to any Ethereum address.",
-    privacyModel:
-      "Shielded balances are encrypted onchain UTXOs; operators and third parties cannot see balances or transfers.",
-    cryptography:
-      "UTXO model with Groth16 zero-knowledge proofs, Poseidon hashing, encrypted UTXOs, and relayed private actions.",
-    compliance:
-      "Deposits require Coinbase EAS, Binance BABT, Ethos, or 0xbow KYT screening before they enter the pool.",
-    custody:
-      "Non-custodial keypair derived from wallet signature, passkey, or imported key. Losing the key can lose pool funds.",
-    userCaveat:
-      "Live ETH and USDC pools were audited in 2026; older fixed-denomination legacy pools had a recovered verifier incident and should not be confused with the current pools.",
-    sources: [
-      {
-        label: "Protocol intro",
-        href: "https://docs.veil.cash/",
-      },
-      {
-        label: "How to use",
-        href: "https://docs.veil.cash/veil-cash-pools/how-to-use-veil-cash",
-      },
-      {
-        label: "FAQ",
-        href: "https://docs.veil.cash/veil-cash-pools/faq",
-      },
-      {
-        label: "Verified users",
-        href: "https://docs.veil.cash/intro/verified-users",
-      },
-      {
-        label: "0xbow screening",
-        href: "https://docs.veil.cash/intro/verified-users/0xbow-screening",
-      },
-      {
-        label: "Deployments / audit",
-        href: "https://docs.veil.cash/technical/deployments",
-      },
-      {
-        label: "SDK",
-        href: "https://github.com/veildotcash/veildotcash-sdk",
-      },
-    ],
-  },
-  {
-    id: "mirage",
-    privacyType: "Private payments",
-    sender: "Node pays",
-    recipient: "Public",
-    amount: "Public",
-    name: "Mirage",
-    provider: "Mirage",
-    status: "Mainnet",
-    url: "https://www.mirageprivacy.com/",
-    logoDomain: "mirageprivacy.com",
-    accent: "#F96305",
-    bestFor:
-      "Sending stablecoins quickly and privately to one or many recipients.",
-    networks: ["Ethereum"],
-    assets: ["USDC", "USDT", "ETH"],
-    amountModel: "Choose the token and amount per recipient or import a CSV.",
-    depositFee:
-      "The sender pays Ethereum gas to fund the escrow. Mirage quotes one service fee per payment or batch, with a 0.15% base adjusted for liquidity and execution costs.",
-    withdrawalFee:
-      "No withdrawal fee. Funds arrive directly in the recipient’s wallet.",
-    transferFee: "N/A",
-    waitTime:
-      "The payment form estimates 2–5 minutes. Delivery depends on Ethereum congestion and node liquidity.",
-    transferModel:
-      "A node pays each recipient from its own wallet and proves delivery.",
-    privacyModel:
-      "Each incoming payment omits the sender’s funding address and the other recipients. The asset, amount and time of each transfer remain public.",
-    cryptography:
-      "Encrypted payment instructions and a zero-knowledge proof for each transfer.",
-    compliance:
-      "The app’s signed quote includes the funding address, assets, amounts and salted participant commitments. After funding, the API screens each address separately and can link it to the same quote.",
-    custody:
-      "Non-custodial. The sender deploys one escrow per payment or batch.",
-    userCaveat:
-      "Mirage is in open beta. Its technical FAQ says the protocol has not undergone a formal security audit. Senders can recover the remaining escrow balance when no node has an active reservation. Some older escrows also require a 30-minute wait after funding.",
-    sources: [
-      {
-        label: "Send a private payment",
-        href: "https://docs.mirageprivacy.com/learn/getting-started/your-first-private-payment/",
-      },
-      {
-        label: "Batch payments",
-        href: "https://docs.mirageprivacy.com/learn/using-mirage/batch-payments/",
-      },
-      {
-        label: "Proof of delivery",
-        href: "https://docs.mirageprivacy.com/learn/privacy/zero-knowledge-proofs/",
-      },
-      {
-        label: "Fees and timing",
-        href: "https://docs.mirageprivacy.com/learn/help/fees-and-timing/",
-      },
-      {
-        label: "Privacy and compliance",
-        href: "https://docs.mirageprivacy.com/learn/help/privacy-and-compliance/",
-      },
-      {
-        label: "Payment recovery",
-        href: "https://docs.mirageprivacy.com/learn/using-mirage/payment-recovery/",
-      },
-      {
-        label: "Open beta announcement",
-        href: "https://www.mirageprivacy.com/blog/mirage-open-beta-zk-escrows-and-encrypted-workspaces/",
-      },
-      {
-        label: "Security audit status",
-        href: "https://docs.mirageprivacy.com/developers/technical-faq/#has-mirage-been-audited",
-      },
-      {
-        label: "Escrow contracts",
-        href: "https://github.com/MiragePrivacy/escrow",
-      },
-    ],
-  },
-  {
     ...shieldedTransfer,
     id: "tacit-starfish",
     parentId: "tacit",
@@ -615,6 +476,81 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
     ],
   },
   {
+    id: "mirage",
+    privacyType: "Private payments",
+    sender: "Node pays",
+    recipient: "Public",
+    amount: "Public",
+    name: "Mirage",
+    provider: "Mirage",
+    status: "Mainnet",
+    url: "https://www.mirageprivacy.com/",
+    logoDomain: "mirageprivacy.com",
+    accent: "#F96305",
+    bestFor:
+      "Sending stablecoins quickly and privately to one or many recipients.",
+    networks: ["Ethereum"],
+    assets: ["USDC", "USDT", "ETH"],
+    amountModel: "Choose the token and amount per recipient or import a CSV.",
+    depositFee:
+      "The sender pays Ethereum gas to fund the escrow. Mirage quotes one service fee per payment or batch, with a 0.15% base adjusted for liquidity and execution costs.",
+    withdrawalFee:
+      "No withdrawal fee. Funds arrive directly in the recipient’s wallet.",
+    transferFee: "N/A",
+    waitTime:
+      "The payment form estimates 2–5 minutes. Delivery depends on Ethereum congestion and node liquidity.",
+    transferModel:
+      "A node pays each recipient from its own wallet and proves delivery.",
+    privacyModel:
+      "Each incoming payment omits the sender’s funding address and the other recipients. The asset, amount and time of each transfer remain public.",
+    cryptography:
+      "Encrypted payment instructions and a zero-knowledge proof for each transfer.",
+    compliance:
+      "The app’s signed quote includes the funding address, assets, amounts and salted participant commitments. After funding, the API screens each address separately and can link it to the same quote.",
+    custody:
+      "Non-custodial. The sender deploys one escrow per payment or batch.",
+    userCaveat:
+      "Mirage is in open beta. Its technical FAQ says the protocol has not undergone a formal security audit. Senders can recover the remaining escrow balance when no node has an active reservation. Some older escrows also require a 30-minute wait after funding.",
+    sources: [
+      {
+        label: "Send a private payment",
+        href: "https://docs.mirageprivacy.com/learn/getting-started/your-first-private-payment/",
+      },
+      {
+        label: "Batch payments",
+        href: "https://docs.mirageprivacy.com/learn/using-mirage/batch-payments/",
+      },
+      {
+        label: "Proof of delivery",
+        href: "https://docs.mirageprivacy.com/learn/privacy/zero-knowledge-proofs/",
+      },
+      {
+        label: "Fees and timing",
+        href: "https://docs.mirageprivacy.com/learn/help/fees-and-timing/",
+      },
+      {
+        label: "Privacy and compliance",
+        href: "https://docs.mirageprivacy.com/learn/help/privacy-and-compliance/",
+      },
+      {
+        label: "Payment recovery",
+        href: "https://docs.mirageprivacy.com/learn/using-mirage/payment-recovery/",
+      },
+      {
+        label: "Open beta announcement",
+        href: "https://www.mirageprivacy.com/blog/mirage-open-beta-zk-escrows-and-encrypted-workspaces/",
+      },
+      {
+        label: "Security audit status",
+        href: "https://docs.mirageprivacy.com/developers/technical-faq/#has-mirage-been-audited",
+      },
+      {
+        label: "Escrow contracts",
+        href: "https://github.com/MiragePrivacy/escrow",
+      },
+    ],
+  },
+  {
     ...shieldedTransfer,
     id: "hinkal",
     name: "Hinkal",
@@ -673,6 +609,8 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
     status: "Mainnet",
     url: "https://app.umbra.cash/",
     logoDomain: "umbra.cash",
+    logoSrc: "/privacy/umbra.png",
+    logoBg: "#20212A",
     accent: "#827BF6",
     bestFor:
       "Receive payments through a registered wallet or ENS name without publishing your usual address as the destination.",
@@ -826,8 +764,6 @@ const groupDescriptions: Record<string, string> = {
     "Private DeFi middleware with 0zk addresses, encrypted balances, and broadcaster-submitted transactions.",
   "privacy-pools":
     "V1 supports private withdrawals. V2 adds private transfers, swaps and yield on Ethereum.",
-  "veil-cash":
-    "Base-native ETH and USDC privacy pools with verified-user and 0xbow-screened deposit paths.",
   mirage:
     "Private payments on Ethereum. Recipients use their existing wallets without signing up or claiming funds.",
   tacit:

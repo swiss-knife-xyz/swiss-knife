@@ -40,6 +40,17 @@ it("keeps desktop rows, mobile cards and details in sync across views", () => {
   expect(table().getAllByRole("row", { hidden: true })).toHaveLength(
     privacyProtocols.length + 1
   );
+  const [header, firstRow] = table().getAllByRole("row", { hidden: true });
+  const stickyHeader = header.parentElement!;
+  const scroller = firstRow.parentElement!.parentElement!;
+  expect(getComputedStyle(stickyHeader).position).toBe("sticky");
+  fireEvent.scroll(scroller, { target: { scrollLeft: 175 } });
+  expect(stickyHeader.scrollLeft).toBe(175);
+  for (const row of [header, firstRow]) {
+    Array.from(row.children).forEach((cell, index) => {
+      expect(getComputedStyle(cell).borderLeftWidth === "1px").toBe(index >= 2);
+    });
+  }
   select("Stealth addresses");
   expect(table().getAllByRole("row", { hidden: true })).toHaveLength(4);
   expect(page.getAllByLabelText("Open Umbra Cash")).toHaveLength(2);
