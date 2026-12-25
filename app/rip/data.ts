@@ -24,7 +24,7 @@ export type ShutdownProject = {
   sources: { label: string; url: string; kind: "Primary" | "Reporting" }[];
 };
 
-export const archiveReviewedAt = "2026-12-23";
+export const archiveReviewedAt = "2026-12-25";
 
 export const shutdownProjects: ShutdownProject[] = [
   {
@@ -99,6 +99,34 @@ export const shutdownProjects: ShutdownProject[] = [
       {
         label: "Notional shutdown announcement",
         url: "https://x.com/NotionalFinance/status/2135144707378327748",
+        kind: "Primary",
+      },
+    ],
+  },
+  {
+    id: "eigenda",
+    name: "EigenDA",
+    category: "Infrastructure",
+    status: "Winding down",
+    announced: "2026-12-17",
+    dateNote:
+      "Eigen Labs plans to help customers move to other providers in Q1 2027. It gave no final service date. EigenLayer remains open, with Eigen Labs proposing to limit its role to security and maintenance.",
+    summary:
+      "EigenDA is a data availability service built on EigenLayer that lets rollups publish transaction data. Eigen Labs is winding down EigenDA and helping customers switch providers.",
+    reason:
+      "Founder Sreeram Kannan said demand for decentralized infrastructure grew more slowly than he expected. Eigen Labs is shifting resources to two AI products, Darkbloom and Yukon.",
+    website: "https://www.eigencloud.xyz/da",
+    social: "https://x.com/eigencloud",
+    logo: "/external/rip/eigenda.png",
+    sources: [
+      {
+        label: "Eigen Labs on the EigenDA wind-down and customer migration",
+        url: "https://www.eigenlabs.org/blog/open-intelligence-darkbloom-yukon/",
+        kind: "Primary",
+      },
+      {
+        label: "Founder Sreeram Kannan on the shift to AI",
+        url: "https://x.com/sreeramkannan/status/2133687122880274778",
         kind: "Primary",
       },
     ],

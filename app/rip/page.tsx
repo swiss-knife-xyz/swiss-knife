@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import {
   Badge,
@@ -1163,6 +1163,12 @@ function Project({
 }
 
 export default function RipPage() {
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    searchInputRef.current?.focus({ preventScroll: true });
+  }, []);
+
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState("all");
@@ -1306,6 +1312,7 @@ export default function RipPage() {
             </InputLeftElement>
             <Input
               h="40px"
+              ref={searchInputRef}
               aria-label="Search projects"
               placeholder="Search projects, stories, reasons…"
               value={query}

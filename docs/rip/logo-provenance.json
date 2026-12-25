@@ -11,6 +11,15 @@
       "note": "Official @CieloFinance profile image."
     },
     {
+      "id": "eigenda",
+      "local": "/external/rip/eigenda.png",
+      "sources": [
+        "https://pbs.twimg.com/profile_images/2026351569545924608/W6NrgWOM_200x200.png"
+      ],
+      "retrievedAt": "2026-12-25",
+      "note": "Shared EigenCloud mark from the official @eigencloud X profile."
+    },
+    {
       "id": "paystream",
       "local": "/external/rip/paystream.jpg",
       "sources": [
