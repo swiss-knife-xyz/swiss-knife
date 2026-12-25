@@ -144,8 +144,8 @@ export async function GET(request: Request) {
                     maxWidth: 455,
                   }}
                 >
-                  Compare chains, assets, fees, waits, transfers, and screening
-                  models.
+                  Compare fees and see who can identify senders, recipients and
+                  payment amounts.
                 </div>
               </div>
 
