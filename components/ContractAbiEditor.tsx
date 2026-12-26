@@ -45,7 +45,7 @@ import { compareContractFunctions, parseAdditionalFunctions, parseContractAbi } 
 import { fetchContractAbi } from "@/utils";
 import type { SelectedOptionState } from "@/types";
 
-const DEFAULT_FUNCTION =
+const FUNCTION_PLACEHOLDER =
   "function hello(uint256 amount) view returns (address)";
 
 function FunctionDeclarationsEditor({
@@ -70,6 +70,7 @@ function FunctionDeclarationsEditor({
         loading={<HStack color="text.tertiary" fontSize="sm" spacing={2}><Spinner size="sm" /><Text>Loading editor…</Text></HStack>}
         options={{
           ariaLabel: label,
+          placeholder: readOnly ? undefined : FUNCTION_PLACEHOLDER,
           readOnly,
           domReadOnly: readOnly,
           minimap: { enabled: false },
@@ -146,7 +147,7 @@ export function ContractAbiEditor({
   const savedState = editorState ?? sessionState;
   const lastAppliedTab = useRef(0);
   const [replacement, setReplacement] = useState("");
-  const [functions, setFunctions] = useState(DEFAULT_FUNCTION);
+  const [functions, setFunctions] = useState("");
   const [sourceAddress, setSourceAddress] = useState("");
   const [network, setNetwork] = useState<SelectedOptionState>(null);
   const [importMode, setImportMode] = useState("replace");
@@ -179,7 +180,7 @@ export function ContractAbiEditor({
     submittedAfterClose.current = false;
     onOpen?.();
     setReplacement(JSON.stringify(abi, null, 2));
-    setFunctions(functionDeclarations ?? DEFAULT_FUNCTION);
+    setFunctions(functionDeclarations ?? "");
     setSourceAddress(savedState?.sourceAddress ?? "");
     setNetwork(
       networkOptions.find((option) => option.value === (savedState?.chainId ?? chainId)) ?? null

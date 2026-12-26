@@ -16,7 +16,7 @@ vi.mock("@/hooks/useAddressBook", () => ({
 
 const { fetchAbi } = vi.hoisted(() => ({ fetchAbi: vi.fn() }));
 vi.mock("@monaco-editor/react", () => ({
-  Editor: ({ value, onChange, options, defaultLanguage }: any) => <textarea aria-label={options.ariaLabel} data-language={defaultLanguage} readOnly={options.readOnly} value={value} onChange={event => onChange?.(event.target.value)} />,
+  Editor: ({ value, onChange, options, defaultLanguage }: any) => <textarea placeholder={options.placeholder} aria-label={options.ariaLabel} data-language={defaultLanguage} readOnly={options.readOnly} value={value} onChange={event => onChange?.(event.target.value)} />,
 }));
 vi.mock("@/utils", () => ({ fetchContractAbi: fetchAbi }));
 vi.mock("@/components/DarkSelect", () => ({
@@ -99,8 +99,11 @@ it("adds human-readable functions without replacing the ABI", async () => {
   render(page());
   await open();
   fireEvent.click(screen.getByText("Add functions", { exact: true }));
+  const input = screen.getByRole("textbox", { name: "Function declarations" }) as HTMLTextAreaElement;
+  expect(input.value).toBe("");
+  expect(input.placeholder).toBe("function hello(uint256 amount) view returns (address)");
   fireEvent.change(
-    screen.getByRole("textbox", { name: "Function declarations" }),
+    input,
     { target: { value: "function hello(uint256) returns (address)" } }
   );
   fireEvent.click(screen.getByRole("button", { name: "Apply ABI" }));
@@ -170,6 +173,9 @@ it("orders the tabs and reopens the last successfully applied mode", async () =>
   await open();
   expect(screen.getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Add functions", "ABI", "From contract"]);
   expect(screen.getByRole("tab", { name: "Add functions" }).getAttribute("aria-selected")).toBe("true");
+  fireEvent.change(screen.getByRole("textbox", { name: "Function declarations" }), {
+    target: { value: "function added()" },
+  });
   fireEvent.click(screen.getByRole("button", { name: "Apply ABI" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await open();
