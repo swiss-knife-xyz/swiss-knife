@@ -19,8 +19,20 @@ it("groups both Tacit products and keeps mainnet V2 separate from V1", () => {
   expect(pools.map((p) => p.version)).toEqual(["V1", "V2"]);
   expect(pools[1]).toMatchObject({
     status: "Mainnet",
-    networks: ["Ethereum"],
-    assets: ["ETH", "ppETH", "ppUSDC", "ppUSDT"],
+    networks: [
+      "Ethereum",
+      "BNB Chain",
+      "Citrea",
+      "Optimism",
+      "Base",
+      "Arbitrum",
+      "Robinhood Chain",
+    ],
+    depositsByNetwork: {
+      Ethereum: ["ETH", "ppETH", "ppUSDC", "ppUSDT"],
+      Citrea: ["cBTC"],
+      Base: ["ETH", "ppETH", "ppUSDC", "USDT"],
+    },
   });
   expect(JSON.stringify(pools[1])).not.toMatch(/sepolia|testnet/i);
   expect(new Set(privacyProtocols.map((p) => p.id)).size).toBe(
@@ -51,6 +63,9 @@ it("keeps desktop rows, mobile cards and details in sync across views", () => {
       expect(getComputedStyle(cell).borderLeftWidth === "1px").toBe(index >= 2);
     });
   }
+  expect(table().getByAltText("Umbra Cash logo").getAttribute("src")).toBe(
+    "/external/umbra.png"
+  );
   select("Stealth addresses");
   expect(table().getAllByRole("row", { hidden: true })).toHaveLength(4);
   expect(page.getAllByLabelText("Open Umbra Cash")).toHaveLength(2);

@@ -273,6 +273,8 @@ const chainIconMap: Array<[string, string]> = [
   ["Base", "base"],
   ["BNB", "bsc"],
   ["BSC", "bsc"],
+  ["Citrea", "citrea"],
+  ["Robinhood Chain", "robinhood"],
   ["Ethereum", "ethereum"],
   ["Gnosis", "gnosis.webp"],
   ["OP ", "optimism"],
@@ -1031,7 +1033,20 @@ const ProtocolDetails = ({ protocol }: { protocol: PrivacyProtocolEntry }) => (
       <DetailBlock label="Recipient" value={protocol.recipient} />
       <DetailBlock label="Transfer amount" value={protocol.amount} />
       <DetailBlock label="Networks" value={joinList(protocol.networks)} />
-      <DetailBlock label="Assets" value={joinList(protocol.assets)} />
+      {protocol.depositsByNetwork ? (
+        <DetailBlock
+          label="Deposits by network"
+          value={Object.entries(protocol.depositsByNetwork).map(
+            ([chain, assets]) => (
+              <Text key={chain}>
+                <strong>{chain}</strong> · {joinList(assets)}
+              </Text>
+            )
+          )}
+        />
+      ) : (
+        <DetailBlock label="Assets" value={joinList(protocol.assets)} />
+      )}
       <DetailBlock label="Amount model" value={protocol.amountModel} />
       <DetailBlock
         label={

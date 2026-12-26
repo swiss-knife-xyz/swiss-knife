@@ -53,6 +53,7 @@ export type PrivacyProtocolEntry = {
   bestFor: string;
   networks: string[];
   assets: string[];
+  depositsByNetwork?: Record<string, string[]>;
   amountModel: string;
   depositFee: string;
   withdrawalFee: string;
@@ -76,18 +77,24 @@ export type PrivacyProtocolGroup = {
 
 export const externalDashboardLinks = [
   {
-    url: "https://private-transfers.pse.dev/",
-    fallbackTitle: "Private Transfers Analysis",
-    fallbackDescription:
-      "PSE dashboard for comparing private transfer systems, fees, constraints, and implementation tradeoffs.",
-  },
-  {
     url: "https://ethbeat.org/privacy/summary",
   },
   {
     url: "https://shhheth.com/",
   },
 ] as const;
+
+// Cross-check relayer tickers with Entrypoint.assets(token).enabled.
+// The relayer also lists swap-only tokens.
+const v2Deposits = {
+  Ethereum: ["ETH", "ppETH", "ppUSDC", "ppUSDT"],
+  "BNB Chain": ["BNB", "ppUSDT", "FDUSD", "U"],
+  Citrea: ["cBTC"],
+  Optimism: ["ETH", "ppETH", "ppUSDC", "ppUSDT"],
+  Base: ["ETH", "ppETH", "ppUSDC", "USDT"],
+  Arbitrum: ["ETH", "ppETH", "ppUSDC", "ppUSDT"],
+  "Robinhood Chain": ["ETH", "USDG"],
+};
 
 export const privacyProtocols: PrivacyProtocolEntry[] = [
   {
@@ -339,12 +346,13 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
     accent: "#F6C851",
     bestFor:
       "Send privately, swap assets or earn Aave yield inside an approved pool.",
-    networks: ["Ethereum"],
-    assets: ["ETH", "ppETH", "ppUSDC", "ppUSDT"],
+    networks: Object.keys(v2Deposits),
+    assets: Array.from(new Set(Object.values(v2Deposits).flat())),
+    depositsByNetwork: v2Deposits,
     amountModel:
-      "Deposit native ETH or use the router to mint yield shares. USDC and USDT enter as ppUSDC and ppUSDT.",
+      "Deposit a supported asset or use the router to mint yield shares (pp tokens). On Ethereum, USDC and USDT enter as shares. Base accepts plain USDT.",
     depositFee:
-      "The published Ethereum configuration lists 0% vetting fees. Yield wrappers take 20% of earned yield.",
+      "Enabled deposits have a 0% vetting fee. The documented Ethereum and BNB Chain yield wrappers take 20% of earned yield.",
     withdrawalFee:
       "The relayer typically charges about 0.1% plus a fixed gas component. Check the live quote.",
     transferFee:
@@ -352,7 +360,7 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
     waitTime:
       "Private spending requires association set provider (ASP) approval and an onchain update, typically within minutes. Register keys to receive notes.",
     transferModel:
-      "Send notes to a registered account, swap privately or withdraw to a public address.",
+      "Send notes to a registered account or withdraw to a public address. Swap support varies by network.",
     privacyModel:
       "Internal transfers hide both parties and the amount. The asset and relayer fee remain visible. Withdrawals reveal the destination and amount.",
     cryptography:
@@ -364,6 +372,18 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
     userCaveat:
       "A public exit can link funds back to the depositor. Back up your account before depositing.",
     sources: [
+      {
+        label: "Live relayer networks",
+        href: "https://relayer-v2-prod-149184580131.us-east1.run.app/v1/details",
+      },
+      {
+        label: "BNB Chain deployment",
+        href: "https://docs.privacypools.com/deployments/bnb",
+      },
+      {
+        label: "Citrea deployment",
+        href: "https://docs.privacypools.com/deployments/citrea",
+      },
       {
         label: "Ethereum deployment",
         href: "https://docs.privacypools.com/deployments/mainnet",
@@ -609,7 +629,7 @@ export const privacyProtocols: PrivacyProtocolEntry[] = [
     status: "Mainnet",
     url: "https://app.umbra.cash/",
     logoDomain: "umbra.cash",
-    logoSrc: "/privacy/umbra.png",
+    logoSrc: "/external/umbra.png",
     logoBg: "#20212A",
     accent: "#827BF6",
     bestFor:
@@ -763,7 +783,7 @@ const groupDescriptions: Record<string, string> = {
   railgun:
     "Private DeFi middleware with 0zk addresses, encrypted balances, and broadcaster-submitted transactions.",
   "privacy-pools":
-    "V1 supports private withdrawals. V2 adds private transfers, swaps and yield on Ethereum.",
+    "V1 supports private withdrawals. V2 adds private transfers, with swaps and yield on supported networks.",
   mirage:
     "Private payments on Ethereum. Recipients use their existing wallets without signing up or claiming funds.",
   tacit:
