@@ -11,6 +11,7 @@ export default defineConfig({
       "lib/calldataEditor.spec.ts",
       "lib/calldataEditor.correctness.spec.ts",
       "components/calldata/EditableCalldata.spec.tsx",
+      "app/calldata/cowswap/CoWSwapVerifyPage.spec.tsx",
     ],
     maxWorkers: 1,
     fileParallelism: false,

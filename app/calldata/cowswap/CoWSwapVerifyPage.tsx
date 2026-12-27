@@ -46,6 +46,7 @@ import {
   parseAbiParameters,
   keccak256,
   toBytes,
+  zeroHash,
   Hex,
   isHex,
 } from "viem";
@@ -53,6 +54,7 @@ import { DarkButton } from "@/components/DarkButton";
 import { CopyToClipboard } from "@/components/CopyToClipboard";
 import { SelectedOptionState } from "@/types";
 
+const EMPTY_OBJECT_HASH = keccak256(toBytes("{}"));
 const COMPOSABLE_COW = "0xfdaFc9d1902f4e0b84f65F49f244b32b31013b74";
 const CREATE_WITH_CONTEXT_SELECTOR = "0x0d0d9800";
 
@@ -95,6 +97,7 @@ type Step2Result = {
 };
 
 type Step3Result =
+  | { status: "empty" }
   | {
       status: "match" | "mismatch";
       fullAppData: string;
@@ -258,6 +261,7 @@ export const CoWSwapVerifyPage = () => {
   const [justMatched, setJustMatched] = useState(false);
 
   const reset = () => {
+    setJustMatched(false);
     setError("");
     setStep1(null);
     setStep2(null);
@@ -329,9 +333,14 @@ export const CoWSwapVerifyPage = () => {
       };
       setStep2(s2);
 
+      const appDataHash = s2.appData;
+      if (appDataHash === zeroHash || appDataHash.toLowerCase() === EMPTY_OBJECT_HASH) {
+        setStep3({ status: "empty" });
+        return;
+      }
+
       const networkPath = cowApiNetworks[Number(selectedNetwork!.value)];
       if (!networkPath) throw new Error("This chain is not supported by the CoW API.");
-      const appDataHash = s2.appData;
       try {
         const resp = await fetch(
           `https://api.cow.fi/${networkPath}/api/v1/app_data/${appDataHash}`
@@ -422,7 +431,7 @@ export const CoWSwapVerifyPage = () => {
         </HStack>
         <Text color="gray.400" fontSize="md" maxW="700px" mx="auto">
           Decode a ComposableCoW TWAP order and verify its{" "}
-          <Code fontSize="sm">appData</Code> hash against the CoW API.
+          <Code fontSize="sm">appData</Code> hash against the CoW API when custom metadata is present.
         </Text>
         <Text fontSize="sm" mt={2}>
           <Link
@@ -770,7 +779,20 @@ export const CoWSwapVerifyPage = () => {
             </Section>
           )}
 
-          {step3 && (
+          {step3?.status === "empty" ? (
+            <Section
+              title="Step 3 · App Data Hash"
+              subtitle="No custom application metadata"
+              icon={FiHash}
+              accent="green"
+            >
+              <Text fontSize="sm" color="gray.300">
+                <Code>appData</Code> is{" "}
+                {step2?.appData === zeroHash ? "all zeros" : "the hash of {}"}.
+                No CoW API lookup is needed.
+              </Text>
+            </Section>
+          ) : step3 && (
             <Section
               title="Step 3 · App Data Hash"
               subtitle="keccak256(fullAppData) vs on-chain hash"
