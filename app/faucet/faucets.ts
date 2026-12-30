@@ -1392,6 +1392,22 @@ export const faucets: FaucetEntry[] = [
     tags: ["faucets-dev", "ethereum", "hoodi", "eth", "validator", "no-login"],
   },
   {
+    id: "faucets-dev-ink-sepolia",
+    name: "Ink Sepolia Faucet",
+    provider: "faucets.dev",
+    url: "https://faucets.dev/faucet/ink-sepolia",
+    chain: "Ink Sepolia",
+    token: "ETH",
+    amount: "0.05 ETH every 24h",
+    cooldownHours: 24,
+    category: "l2",
+    reliability: "community",
+    requirement: faucetsDevRequirement,
+    notes:
+      "No-signup daily Ink Sepolia (Chain ID 763373) ETH faucet with optional paid bulk delivery.",
+    tags: ["faucets-dev", "ink", "sepolia", "eth", "no-login"],
+  },
+  {
     id: "faucets-dev-base-sepolia",
     name: "Base Sepolia Faucet",
     provider: "faucets.dev",
