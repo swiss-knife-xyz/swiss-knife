@@ -844,7 +844,7 @@ export const faucets: FaucetEntry[] = [
     id: "testnet-eth-merchant-sepolia",
     name: "Buy Sepolia ETH",
     provider: "testneteth.com",
-    url: "https://testneteth.com/buy-sepolia-eth",
+    url: "https://testneteth.com",
     chain: "Ethereum Sepolia",
     token: "ETH",
     amount: "Paid backup",
@@ -854,25 +854,8 @@ export const faucets: FaucetEntry[] = [
     requirement:
       "Payment in mainnet USDC: browser wallet on Base, or an x402 client on Base or Solana",
     notes:
-      "1–100 ETH per order at 0.1 USDC per ETH; Solana payers must supply an EVM recipient address.",
+      "1–100 ETH per order at 0.15 USDC per ETH; Solana payers must supply an EVM recipient address.",
     tags: ["ethereum", "sepolia", "eth", "paid", "x402", "usdc"],
-  },
-  {
-    id: "testnet-eth-merchant-hoodi",
-    name: "Buy Hoodi ETH",
-    provider: "testneteth.com",
-    url: "https://testneteth.com/buy-hoodi-eth",
-    chain: "Ethereum Hoodi",
-    token: "ETH",
-    amount: "Paid backup",
-    cooldownHours: 0,
-    category: "ethereum",
-    reliability: "community",
-    requirement:
-      "Payment in mainnet USDC: browser wallet on Base, or an x402 client on Base or Solana",
-    notes:
-      "2–400 ETH per order at 0.1 USDC per ETH, enough for a 32 ETH validator deposit; Solana payers must supply an EVM recipient address.",
-    tags: ["ethereum", "hoodi", "eth", "paid", "x402", "usdc"],
   },
   {
     id: "cdp-base-sepolia",
